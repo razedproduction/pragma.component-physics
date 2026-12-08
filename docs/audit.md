@@ -20,9 +20,11 @@ the baseline that confirms or drops each of them (DECISIONS #14).
 - Parallelism: `rayon` behind the `parallel` feature — 47 lines in 19 files mention it (~30
   parallel calls: `par_iter`, `par_chunks`, `broadcast`, `in_place_scope`, `spawn`), an own
   `rayon::ThreadPool` per pipeline (`configure_thread_pool`).
-- 312 `unsafe` occurrences (85 in `staged_island_solver/worker.rs`, 44 in `.../solve.rs`,
-  26 in `narrow_phase/solver_graph.rs`); 111 `unwrap`, 22 `expect`, 27 `panic!`/`unreachable!`
-  outside tests.
+- 312 lines with `unsafe` (85 in `staged_island_solver/worker.rs`, 44 in
+  `staged_island_solver/solve.rs`, 26 in `narrow_phase/solver_graph.rs`); 107 lines with
+  `unwrap()`, 13 with `.expect(`, 21 with `panic!`/`unreachable!` — counted by `grep` over
+  non-comment lines of non-test files (re-checked 2026-12-08). The exact baseline of the lint
+  ratchet is recorded with clippy in M0 (DECISIONS #12).
 - Dependencies are pure Rust (`parry`, `nalgebra`, `simba`, `wide`, `glamx`, `rayon`): no C/C++ in
   the engine itself. The testbed (`kiss3d`, `egui`), the C bindings (CMake) and Python (`pyo3`)
   were what a `cargo deny` with the ecosystem's rules would need to look at.
@@ -63,8 +65,9 @@ time bomb that has not been seen to fire.
 | F12 | debt | `simd8` and `enhanced-determinism` change results; `fast-math`-style FMA contraction is kept off only by a comment in `Cargo.toml` (`glam` note) | root `Cargo.toml` | Determinism classes are explicit (DECISIONS #8); a CI job builds with `target-cpu=native` and compares the golden hashes | M1 |
 | F13 | gap (fault tolerance) | The quarantine catches only **non-finite** state. Finite divergence (an island whose energy explodes, joint anchors drifting apart, velocities of 10⁶ m/s) is not detected; nothing limits how far it spreads before it turns into NaN | `pipeline/physics_pipeline/quarantine.rs`; `substep.rs` advance | Per-island health checks and the recovery ladder of `docs/fault-tolerance.md` §3.2 (DECISIONS #36) | M2 |
 | F14 | gap (fault tolerance) | The step is not transactional: a panic in the middle (solver, narrow phase, hook) leaves bodies, graphs and islands half-updated, and the caller cannot get back to a consistent world | `physics_pipeline/mod.rs` `step`; `solve.rs` | Start-of-step state of awake bodies kept; caught panic → rollback, faulting unit disabled, one retry (`fault-tolerance.md` §3.3) | M2 |
-| F15 | gap (fault tolerance) | Derived structures (BVH, contact/intersection graphs, islands, solver layout) are trusted unconditionally; a maintenance bug stays forever (cf. F6) | `geometry/broad_phase_bvh`, `narrow_phase`, `island_manager` | Always-on invariant checks off the hot loops; rebuild from the canonical sets when one fails (`fault-tolerance.md` §3.3) | M2 |
+| F15 | gap (fault tolerance) | Derived structures (BVH, contact/intersection graphs, islands, solver layout) are trusted unconditionally in release builds; a maintenance bug stays forever (cf. F6). A checker exists for the islands only, in tests (`island_manager/persistent.rs:804` `assert_consistent`) | `geometry/broad_phase_bvh`, `narrow_phase`, `island_manager` | Always-on invariant checks off the hot loops; rebuild from the canonical sets when one fails (`fault-tolerance.md` §3.3) | M2 |
 | F16 | gap (fault tolerance) | Growth paths allocate infallibly (`Vec::push`, `HashMap` inserts in the step); no capacity limits for pairs or contacts, so a pathological scene (10⁵ objects piled in one place) can exhaust memory or time | step workspaces; narrow phase | `try_reserve` + capacities with deterministic dropping, reported (`fault-tolerance.md` §3.5) | M2 |
+| F17 | risk (speed vs determinism) | Determinism by default (DECISIONS #8) means the `enhanced-determinism` route always on: `simba/libm_force` and `parry3d/enhanced-determinism` (`crates/rapier3d/Cargo.toml:76`) replace the platform's transcendentals with `libm` everywhere, which is slower; the cost has never been measured, and `glamx` needs the same treatment | `Cargo.toml` features; parry, simba, glamx | Measure in M0 (benches with and without); if the cost matters, keep a `native-math` class with its own golden files (same machine only, like `simd8`) for games that do not need cross-platform identity | M0 |
 
 ## 3. What to speed up (without losing functionality)
 
@@ -104,7 +107,7 @@ the fork's strongest part; it is adapted (executor, determinism, soundness), not
 |---|---|---|
 | Rigid bodies, colliders, joints, multibodies, CCD, islands, quarantine | **Keep** (core) | The base set audio's contract and any game needs |
 | Character controller, ray-cast vehicle (`src/control`) | **Keep**, feature `control` | Games need them; no extra dependency |
-| Soft bodies, plasticity, tearing, clusters | **Keep**, in scope from M1 (DECISIONS #22), feature `soft-bodies` | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
+| Soft bodies, plasticity, tearing, clusters | **Keep**, in scope from M1 (DECISIONS #22); always built today, a `soft-bodies` feature only if M0 measures a cost (#49) | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
 | FEM solver | Keep behind `fem`, marked experimental | As today |
 | `debug-render` | Keep the line/point output (no renderer dependency); drawing goes to pragma.component-renderer | Renderer-agnostic already |
 | URDF / MJCF / mesh loaders | **Move** to their own crates in the workspace at a higher layer, publish later | Robotics, not games; they pull `roxmltree`, `urdf-rs`, `mesh-loader` |

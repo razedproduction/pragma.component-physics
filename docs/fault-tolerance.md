@@ -1,6 +1,6 @@
 # Fault tolerance
 
-Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #36, #37. Applies to the core, every
+Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #36, #37, #46. Applies to the core, every
 additional solver ([solvers.md](solvers.md)) and the character subsystem ([characters.md](characters.md)).
 
 Fault tolerance is a **mandatory property of every pragma component** (owner, 2026-12-08). For
@@ -12,14 +12,14 @@ rule belongs in pragma.core's ecosystem rules as well; this document is the phys
 
 | ID | Guarantee |
 |---|---|
-| FT1 | **No panic leaves the step.** Public calls return `Result<_, PhysicsError>`; a panic inside a task is caught by the executor and becomes `PhysicsError::TaskPanicked` with the step rolled back (§3.3). No `abort` paths in release builds. |
+| FT1 | **No panic leaves the step.** First line: no panics by construction (lints `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` driven to zero in the step, DECISIONS #12). Second line: a panic inside a task is caught by the executor and becomes `PhysicsError::TaskPanicked` with the step rolled back (§3.3). Public calls return `Result<_, PhysicsError>`. Limits, stated rather than hidden: catching needs `std` and `panic = "unwind"` (with `panic = "abort"` or the `no_std` serial executor only the first line holds); allocation failure inside an infallible API of a dependency aborts in Rust, which the capacities of §3.5 make unlikely but cannot exclude. |
 | FT2 | **No undefined behaviour on any input.** Invalid input is an error, never UB or a silent wrong result (audit F3, F5, F6). |
 | FT3 | **State stays finite and bounded.** Non-finite values are quarantined (exists today); finite but divergent motion is detected and recovered (§3.2). |
 | FT4 | **Containment.** A fault is confined to the smallest unit that holds it: body → island → solver → world. Other islands and solvers step normally. |
-| FT5 | **Deterministic recovery.** Detection thresholds and recovery decisions depend only on simulation state, never on wall time or thread timing, so a fault and its recovery are the same on 1 and N workers and on every replay or network peer (tier A, DECISIONS #8, #25). |
+| FT5 | **Deterministic recovery where the fault is deterministic.** Faults caused by the inputs (bad input, numerical divergence, a panic that the same inputs reproduce) are detected by thresholds on simulation state only and recover identically on 1 and N workers and on every replay or peer (tier A, DECISIONS #8, #25). Faults local to one machine (allocation failure, time overrun, GPU loss, a panic that is not reproducible) recover locally; in `Strict` worlds they set `desync_risk` so the network layer resyncs from a checkpoint (DECISIONS #46). |
 | FT6 | **Graceful degradation instead of failure** for resource faults: time budget, memory, GPU loss (§3.4–§3.6). |
 | FT7 | **Everything is reported.** `PhysicsHealth` in `PhysicsFrame` lists every fault, its unit, the recovery taken and counters; `tracing` events carry the details. Nothing is fixed silently. |
-| FT8 | **Recoverable state.** The world can be checkpointed and restored, and because the step is deterministic, a checkpoint plus the command log reproduces any fault exactly (§4). |
+| FT8 | **Recoverable state.** The world can be checkpointed and restored, and because the step is deterministic, a checkpoint plus the command log reproduces every input-determined fault exactly in `Strict` and `SameMachine` worlds (§4); machine-local faults and `Local` worlds are reproduced only as far as their recorded `PhysicsHealth` allows. |
 
 ## 2. Fault model
 
@@ -80,7 +80,9 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
   unit is identified (task → island or solver), disabled for the next step and reported, and the
   step is retried once without it. A second failure returns the error to the caller with the world
   in its start-of-step state.
-- **Derived structures are rebuildable**: broad-phase BVH, narrow-phase graphs, islands, solver
+- **Derived structures are rebuildable** (the fork already has a consistency checker for the
+  persistent islands, `IslandManager::assert_consistent`, used in tests; it becomes the model for
+  the always-on checks): broad-phase BVH, narrow-phase graphs, islands, solver
   layouts and contact caches are functions of the canonical sets (bodies, colliders, joints). When
   an invariant check fails (always-on, off the hot loops: audit F6), the structure is rebuilt from
   the canonical sets instead of trusting it; the rebuild is deterministic.
@@ -88,15 +90,16 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 
 ### 3.4 Time budget without breaking determinism
 
-- **Tier A worlds (networked, replays): no wall-clock decisions.** Quality levels and LOD are
+- **`Strict` and `SameMachine` worlds (DECISIONS #46): no wall-clock decisions.** Quality levels and LOD are
   chosen from **work counts** (awake bodies, pairs, constraints, particles) against fixed limits, or
   set by the game/server and replicated as commands. The same inputs give the same levels on every
   peer.
-- **Wall-clock budgets** (DECISIONS #28) drive levels only in worlds declared `local_only`
-  (single player without replays) and for tier B/C solvers that do not write forces into tier A
-  state.
-- **Fixed-step loop**: at most `max_steps_per_tick` steps per frame; the remaining time is dropped
-  and counted (exists in the design, architecture §3.3), so a slow frame cannot snowball.
+- **Wall-clock budgets** (DECISIONS #28) drive levels only in `Local` worlds (no replays) and for
+  tier C solvers.
+- **Fixed-step loop**: at most `max_steps_per_tick` steps per frame; in `SameMachine` and `Local`
+  worlds the remaining time is dropped and counted (architecture §3.3), so a slow frame cannot
+  snowball. In `Strict` worlds no time is dropped (DECISIONS #47): the network layer slows the game
+  or resyncs.
 - A step that exceeds its budget is never aborted half-way (that would break FT5); the next steps
   are degraded instead.
 
@@ -127,10 +130,15 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 
 ## 4. Checkpoints, command log, crash notes
 
-- **Checkpoint**: a serialized, versioned world state (canonical sets only; derived structures are
-  rebuilt on load, §3.3). Cheap enough to take every N seconds in the background from a
+- **Checkpoint**: a serialized, versioned world state. The fork already serializes `PhysicsWorld`
+  (feature `serde-serialize`), and `tests/snapshot_roundtrip.rs` (2D and 3D) proves that a restored
+  world continues **byte-identically**. What is added: a version and a checksum in the format,
+  rejection of a corrupted or incompatible checkpoint with an error, and an option to store only the
+  canonical sets and rebuild the derived structures on load (§3.3). A checkpoint from outside the
+  process (network, disk) is untrusted input: size limits before allocating, validation of every
+  handle, shape and value as for commands (§3.1). Cheap enough to take every N seconds in the background from a
   `PhysicsSnapshot` (DECISIONS #10).
-- **Command log**: the applied `PhysicsCommands` per tick. Checkpoint + log = exact replay (FT8):
+- **Command log**: the applied `PhysicsCommands` per tick. Checkpoint + log = exact replay in `Strict` and `SameMachine` worlds (FT8):
   used for crash recovery, network resync and bug reproduction.
 - **Crash note**: on a fatal error the facade writes the last checkpoint, the log since it and the
   `PhysicsHealth` history to a directory chosen by the game, so a fault seen by a player can be
@@ -151,6 +159,7 @@ pub struct PhysicsHealth {
     pub dropped_time: Duration,        // fixed-step loop
     pub degraded: SmallVec<[(SolverId, Level); 8]>,
     pub gpu_fallbacks: SmallVec<[SolverId; 4]>,
+    pub desync_risk: bool,             // Strict worlds: a machine-local fault happened (#46)
 }
 ```
 

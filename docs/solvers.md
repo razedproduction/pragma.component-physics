@@ -68,7 +68,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 
 | # | Solver | Model | Where |
 |---|---|---|---|
-| S15 | **Vehicle dynamics** | Tire models (brush and Pacejka '89/'96) with load and slip, suspension, drivetrain (engine torque curves, clutch, gearbox, differentials incl. limited-slip), tracked vehicles, motorcycles; boats via S7, aircraft via S4 | CPU |
+| S15 | **Vehicle dynamics** | Designed separately in [vehicles.md](vehicles.md) (DECISIONS #38–#43): suspension, engine, clutch, gearbox, differentials, tyres, brakes, assists; fidelity from arcade to simulation; vehicle track V1–V3 | CPU |
 
 ### 1.8 Effects, fields, special cases (added)
 
@@ -104,13 +104,13 @@ Shared data between solvers goes through three channels, never by direct calls:
 | Channel | What | Who writes | Who reads |
 |---|---|---|---|
 | **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity | S1, S2, S3, S5, S8, S9 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
-| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, applied at the next substep | S4, S6, S7, S8c, S13, S15, S17, S20 | the core step |
+| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, written once per tick from the previous tick's state and applied in every substep of the next tick (DECISIONS #45) | S4, S6, S7, S8c, S13, S17 (vehicles and characters apply their forces inside the step) | the core step |
 | **Body proxies** | poses, velocities, shapes and an SDF of the bodies other solvers collide with, uploaded once per step | the core step | S8, S13, S16 (GPU), S7 |
 
 Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
 
 ```
-fields (S1,S2,S3) ─► force models (S4,S6,S7,S15,S17,S20) ─► core step (rigid, soft, joints)
+fields (S1,S2,S3) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; vehicles S15 and characters S20 as in-step stages)
      ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
      ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
 ```
@@ -173,9 +173,9 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
-Rule: tier C never writes the force accumulator; tier B writes it only when the game declares the
-world `single_machine` — a networked game couples gameplay through the tier A fallback of the same
-solver, and runs the GPU version for presentation.
+Rule: tier C never writes the force accumulator; tier B writes it only in `SameMachine` and `Local`
+worlds (DECISIONS #46) — a `Strict` (networked) world couples gameplay through the tier A fallback of
+the same solver, and runs the GPU version for presentation.
 
 ## 5. Real time: budgets, levels, LOD (DECISIONS #28)
 
@@ -184,9 +184,9 @@ solver, and runs the GPU version for presentation.
 - **Budgets.** Each solver has a CPU and a GPU time budget per tick (from timestamp queries and pool
   stats). A solver over budget drops to its next quality level the next tick; under budget for a
   while, it climbs back. Same mechanism as audio's quality ladder (audio DECISIONS #19).
-  **In tier A worlds levels never follow wall time** (DECISIONS #37): they follow work counts or
-  are set by the game and replicated; wall-clock budgets apply to `local_only` worlds and to tier
-  B/C solvers that write no forces into tier A state.
+  **In `Strict` and `SameMachine` worlds levels never follow wall time** (DECISIONS #37, #46): they follow work counts or
+  are set by the game and replicated; wall-clock budgets apply only to `Local` worlds (DECISIONS
+  #46) and to tier C solvers.
 - **Faults.** A solver that panics, diverges or loses its GPU is isolated: GPU → CPU fallback,
   otherwise level 0 with neutral fields; the core keeps stepping ([fault-tolerance.md](fault-tolerance.md), DECISIONS #36).
 - **Levels.** Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
@@ -194,29 +194,32 @@ solver, and runs the GPU version for presentation.
   low res, 3 SWE high res + FLIP splashes.
 - **Spatial LOD.** Simulation regions around points of interest (player, camera, active events):
   full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate
-  only where something happens. In tier A worlds the points of interest are replicated game state,
+  only where something happens. In `Strict` and `SameMachine` worlds the points of interest are replicated game state,
   never a peer's own camera (DECISIONS #37).
 - **Capabilities.** The engine reports which solvers and levels are active in `PhysicsFrame`
   (`PhysicsCapabilities`), which is what audio's contract expects (MEDIA, ATMOSPHERE, WIND_FIELD,
   FLUID_EVENTS, FRACTURE, SOFT_BODIES, MODAL_MODELS).
 
-## 6. Crates and layers (extends DECISIONS #4)
+## 6. Crates and layers (DECISIONS #4, #44)
 
 ```
-L3  pragma_physics            facade: features per solver family
-L2  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
-L1  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast
+L4  pragma_physics            facade: features per solver family
+L3  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
+L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
     pragma_physics_destruct   S11 fracture, S12 structural integrity
-    pragma_physics_vehicles   S15 vehicle dynamics
+    pragma_physics_vehicles   S15 vehicle dynamics (vehicles.md)
     pragma_physics_fx         S16 particles, S19 vegetation
     pragma_physics_fields     S17 force fields, S18 orbital
-L0½ pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
+    pragma_physics_character  S20 active ragdolls (characters.md)
+L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage
+    pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
 ```
 
 S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods extend the core (joints and multibodies); S20 is the
 `pragma_physics_character` crate ([characters.md](characters.md)). S21 is a tool (`physics_tools`, unpublished).
-Each L1 crate is behind a facade feature; a game links only what it uses.
+Each L2 crate is behind a facade feature; a game links only what it uses. L2 crates never depend
+on each other: they meet through the framework (fields, force accumulator), DECISIONS #44.

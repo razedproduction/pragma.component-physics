@@ -206,16 +206,7 @@ When inserting joints as multibody joints, the bodies are reset to their
 neutral configuration (all generalized coordinates = 0), matching the
 behavior of `rapier3d-urdf`.
 
-## Resources and discussions
+## Part of Continuum
 
-- [Dimforge](https://dimforge.com): See all the open-source projects we are
-  working on! Follow our announcements on our [blog](https://www.dimforge.com/blog).
-- [User guide](https://www.rapier.rs/docs/): Learn to use Rapier in your
-  project by reading the official User Guides.
-- [Discord](https://discord.gg/vt9DJSW): Come chat with us, get help, suggest
-  features, on Discord!
-
-Please make sure to familiarize yourself with our
-[Code of Conduct](../../CODE_OF_CONDUCT.md) and our
-[Contribution Guidelines](../../CONTRIBUTING.md) before contributing or
-participating in discussions with the community.
+This crate lives in the Continuum workspace ([pragma.component-physics](../../README.md)), a reworked
+fork of Rapier by Dimforge. See the [contribution guidelines](../../CONTRIBUTING.md).

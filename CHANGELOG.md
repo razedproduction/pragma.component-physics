@@ -1,4 +1,35 @@
-## v0.36.1 (4 October 2026)
+# Changelog
+
+All notable changes to Continuum (pragma.component-physics) are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Design for Continuum (M0): `DECISIONS.md` (#1–#50), `docs/audit.md`, `docs/architecture.md`,
+  `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/vehicles.md`, `docs/characters.md`,
+  `docs/roadmap.md`.
+- `NOTICE` with the Rapier attribution.
+
+### Changed
+
+- README rewritten for Continuum; workspace `homepage` and `repository` point to this repository.
+- Loader crate READMEs point to this workspace instead of upstream channels.
+
+### Removed
+
+- Language bindings, the website, the testbed and the examples (DECISIONS #17, #20).
+- Upstream funding file, code of conduct, logos and font.
+
+Crate names, `publish.sh` and the CI `publish-dry-run` job still use the `rapier*` names until the
+M0 rename (DECISIONS #4).
+
+## Upstream Rapier history
+
+Entries below are Rapier's own changelog up to the fork point, kept for reference.
+
+### v0.36.1 (4 October 2026)
 
 ### Added
 
@@ -7,7 +38,7 @@
   MJCF body and joint names (`MjcfRobot.body_names`, `joint_name_to_idx`...) and MJCF actuator
   parameters (`MjcfActuatorHandle.gear`, `ctrl_range`, `kp`, `kv`...).
 
-## v0.36.0 (24 September 2026)
+### v0.36.0 (24 September 2026)
 
 ### Added
 
@@ -77,14 +108,14 @@
   taking over the removed link's joint keeps its pivot.
 - Testbed (3D): `camera_rotation` and `camera_fwd_dir` return the actual camera orientation.
 
-## v0.35.3 (28 August 2026)
+### v0.35.3 (28 August 2026)
 
 ### Fixed
 
 - Multibody: properly support the constraint-based MJCF frictionloss statement instead of emulating
   it with a motor.
 
-## v0.35.2 (15 August 2026)
+### v0.35.2 (15 August 2026)
 
 ### Fixed
 
@@ -104,14 +135,14 @@
 - MJCF: actuators now load as `MotorModel::ForceBased`, matching MuJoCo gains, which are absolute
   generalized forces rather than accelerations.
 
-## v0.35.1 (08 August 2026)
+### v0.35.1 (08 August 2026)
 
 ### Added
 
 - Added public access to the testbed’s `Window` and `GraphicsManager` to enable custom
   rendering on third-party examples.
 
-## v0.35.0 (08 August 2026)
+### v0.35.0 (08 August 2026)
 
 ### Added
 
@@ -203,7 +234,7 @@
 - Improved 3D solver performance by caching the constraints angular jacobians instead of
   recomputing them at each solver iteration.
 
-## v0.35.0-beta.0 (02 August 2026)
+### v0.35.0-beta.0 (02 August 2026)
 
 ### Breaking changes
 
@@ -295,7 +326,7 @@
 - Removed the x86 flush-to-zero/denormals-are-zero floating-point flag: it mutated a
   process-wide control register behind the user’s back.
 
-## v0.34.0 (04 July 2026)
+### v0.34.0 (04 July 2026)
 
 ### Added
 
@@ -328,7 +359,7 @@
   physics world directly instead of registering per-step callbacks. The core `rapier2d`/`rapier3d`
   physics API is unaffected.
 
-## v0.33.0 (05 June 2026)
+### v0.33.0 (05 June 2026)
 
 ### Added
 
@@ -396,7 +427,7 @@
 - Update `glamx` to 0.3.
 - Updated `wide` version to `1` ([#902](https://github.com/dimforge/rapier/issues/902)).
 
-## v0.32.0 (09 Jan. 2026)
+### v0.32.0 (09 Jan. 2026)
 
 ### Modified
 
@@ -437,7 +468,7 @@ then you can convert between `glam` and `nalgebra` types using `.into()`.
 4. **Debug renderer:** Update `DebugRenderBackend` implementations to use `Vector` instead of `Point<Real>`.
 5. **glam access:** The `glamx` crate is re-exported as `rapier::glamx` for direct glam type access if needed.
 
-## v0.31.0 (21 Nov. 2025)
+### v0.31.0 (21 Nov. 2025)
 
 - `InteractionGroups` struct now contains `InteractionTestMode`.
   Continues [rapier/pull/170](https://github.com/dimforge/rapier/pull/170)
@@ -460,7 +491,7 @@ then you can convert between `glam` and `nalgebra` types using `.into()`.
   per-joint softness coefficients `GenericJoint::softness` (#789).
 - Make `SolverContact::contact_id` public so that user code knows what geometric contact it originates from (#888).
 
-## v0.30.1 (17 Oct. 2025)
+### v0.30.1 (17 Oct. 2025)
 
 - Kinematic rigid-bodies will no longer fall asleep if they have a nonzero velocity, even if that velocity is very
   small. The rationale is that, since that velocity is chosen by the user, they really want the platform to move even
@@ -469,12 +500,12 @@ then you can convert between `glam` and `nalgebra` types using `.into()`.
   `set_angular_velocity`.
 - Add serde derives to `PdController`, `PidController` and `DynamicRaycastVehicle` controllers.
 
-## v0.30.0 (03 Oct. 2025)
+### v0.30.0 (03 Oct. 2025)
 
 - Update to parry 0.25 (which involves breaking changes in the `Voxels` API but improves its internal storage to support
   large voxel maps).
 
-## v0.29.0 (05 Sept. 2025)
+### v0.29.0 (05 Sept. 2025)
 
 This version contains a significant rework of the internal velocity constraints solver.
 This makes it both simpler and more optimized (making the whole simulation up to 25% faster). For details on all the
@@ -490,7 +521,7 @@ Notable changes include:
 - Removed support for the legacy PGS solver. Removed `IntegrationParameters::pgs_legacy` and
   `::tgs_soft_without_warmstart`.
 
-## v0.28.0 (08 August 2025)
+### v0.28.0 (08 August 2025)
 
 ### Modified
 
@@ -510,7 +541,7 @@ Notable changes include:
 - Fix issue where some solver contacts would disappear from the contact graph before the user
   had a chance to read them.
 
-## v0.27.0 (24 July 2025)
+### v0.27.0 (24 July 2025)
 
 ### Modified
 
@@ -522,7 +553,7 @@ Notable changes include:
 
 - Fix crash in the new BVH broad-phase when removing colliders in a particular order.
 
-## v0.27.0-beta.0 (11 July 2025)
+### v0.27.0-beta.0 (11 July 2025)
 
 ### Modified
 
@@ -534,14 +565,14 @@ Notable changes include:
 
 - Fix NaN resulting from non-clamped input to simd_asin in angular motor solver.
 
-## v0.26.1 (23 May 2025)
+### v0.26.1 (23 May 2025)
 
 ### Added
 
 - Add `RigidBodySet::get_pair_mut` and `ColliderSet::get_pair_mut` to get two mutable rigid-bodies or colliders
   simultaneously.
 
-## v0.26.0 (16 May 2025)
+### v0.26.0 (16 May 2025)
 
 ### Modified
 
@@ -549,13 +580,13 @@ Notable changes include:
   argument. This also fixes intersection checks with voxels, and force calculation between voxels and other
   voxels or compound shapes.
 
-## v0.25.1 (02 May 2025)
+### v0.25.1 (02 May 2025)
 
 ### Modified
 
 - Pin parry version to 0.20.1.
 
-## v0.25.0 (24 April 2025)
+### v0.25.0 (24 April 2025)
 
 ### Added
 
@@ -567,7 +598,7 @@ Notable changes include:
 
 - Update parry to 0.20.0.
 
-## v0.24.0 (10 April 2025)
+### v0.24.0 (10 April 2025)
 
 ### Added
 
@@ -577,7 +608,7 @@ Notable changes include:
 
 - Update dependencies (including `parry` 0.19).
 
-## v0.23.1 (05 March 2025)
+### v0.23.1 (05 March 2025)
 
 ### Added
 
@@ -588,7 +619,7 @@ Notable changes include:
 - Implement `Sub` for `RigidBodyVelocity`.
 - Add `RigidBody::local_center_of_mass()` to get its center-of-mass in the rigid-body’s local-space.
 
-## v0.23.0 (08 Jan 2025)
+### v0.23.0 (08 Jan 2025)
 
 ### Fix
 
@@ -617,7 +648,7 @@ Notable changes include:
   dependency as it's no longer needed.
 - Significantly improve performances of `QueryPipeline::intersection_with_shape`.
 
-## v0.22.0 (20 July 2024)
+### v0.22.0 (20 July 2024)
 
 ### Fix
 
@@ -640,7 +671,7 @@ Notable changes include:
   the smallest one is 1 instead of 2 (fixes a bug in rapier.js).
 - `BroadphaseMultiSap` now serializes its `colliders_proxy_ids` as `Vec[(ColliderHandle, BroadPhaseProxyIndex)]`.
 
-## v0.21.0 (23 June 2024)
+### v0.21.0 (23 June 2024)
 
 ### Fix
 
@@ -653,7 +684,7 @@ Notable changes include:
 - Update to `nalgebra` 0.33 and `parry` 0.16.
 - `solve_character_collision_impulses` collisions parameter is now an iterator over references.
 
-## v0.20.0 (9 June 2024)
+### v0.20.0 (9 June 2024)
 
 This release introduces two new crates:
 
@@ -713,7 +744,7 @@ This release introduces two new crates:
 - `QueryPipeline::update_with_mode` was renamed to `::update_with_generator` and now takes
   `impl QbvhDataGenerator<ColliderHandle>` as parameter see [`QueryPipeline::updaters`] module for more information.
 
-## v0.19.0 (05 May 2024)
+### v0.19.0 (05 May 2024)
 
 ### Fix
 
@@ -767,7 +798,7 @@ additional details.**
   and `stop_at_penetration` parameters. This allows a couple of extra configurations, including the
   ability to have the shape-cast target a specific distance instead of actual shape overlap.
 
-## v0.18.0 (24 Jan. 2024)
+### v0.18.0 (24 Jan. 2024)
 
 The main highlight of this release is the implementation of a new non-linear constraints solver for better stability
 and increased convergence rates. See [#579](https://github.com/dimforge/rapier/pull/579) for additional information.
@@ -810,7 +841,7 @@ without affecting performance of the other parts of the simulation.
 - Rename `NarrowPhase::contacts_with` to `NarrowPhase::contact_pairs_with`.
 - Rename `NarrowPhase::intersections_with` to `NarrowPhase::intersection_pairs_with`.
 
-## v0.17.2 (26 Feb. 2023)
+### v0.17.2 (26 Feb. 2023)
 
 ### Fix
 
@@ -819,13 +850,13 @@ without affecting performance of the other parts of the simulation.
 - Fix character controller’s snapping to ground not triggering sometimes.
 - Fix character controller’s horizontal offset being mostly ignored and some instances of vertical offset being ignored.
 
-## v0.17.1 (22 Jan. 2023)
+### v0.17.1 (22 Jan. 2023)
 
 ### Fix
 
 - Fix bug resulting in dynamic rigid-bodies acting as kinematic bodies after being disabled and then re-enabled.
 
-## v0.17.0 (15 Jan. 2023)
+### v0.17.0 (15 Jan. 2023)
 
 ### Added
 
@@ -855,13 +886,13 @@ without affecting performance of the other parts of the simulation.
 
 - Fix bug resulting in rigid-bodies being awakened after they are created, even if they are created sleeping.
 
-## v0.16.1 (10 Nov. 2022)
+### v0.16.1 (10 Nov. 2022)
 
 ### Fix
 
 - Fixed docs build on `docs.rs`.
 
-## v0.16.0 (30 Oct. 2022)
+### v0.16.0 (30 Oct. 2022)
 
 ### Added
 
@@ -880,7 +911,7 @@ without affecting performance of the other parts of the simulation.
 - Fix internal edges of 3D triangle meshes or 3D heightfields generating invalid contacts preventing
   balls from moving straight.
 
-## v0.15.0 (02 Oct. 2022)
+### v0.15.0 (02 Oct. 2022)
 
 ### Added
 
@@ -908,7 +939,7 @@ without affecting performance of the other parts of the simulation.
 - The world-space mass properties of rigid-bodies are now updated automatically whenever the user changes their
   position.
 
-## v0.14.0 (09 July 2022)
+### v0.14.0 (09 July 2022)
 
 ### Fixed
 
@@ -957,7 +988,7 @@ without affecting performance of the other parts of the simulation.
 - Add the `ContactForceEvent` struct that is generated by the `ChannelEventCollector` to report
   contact force events.
 
-## v0.13.0 (31 May 2022)
+### v0.13.0 (31 May 2022)
 
 ### Fixed
 
@@ -984,7 +1015,7 @@ without affecting performance of the other parts of the simulation.
 - Debug-renderer: add rendering of contacts, solver contacts, and collider Aabbs
 - Add `MultibodyJointSet::attached_joints` to return all the multibody joints attached to a given rigid-body.
 
-## v0.12.0 (30 Apr. 2022)
+### v0.12.0 (30 Apr. 2022)
 
 ### Fixed
 
@@ -1046,7 +1077,7 @@ reflected by an API change. See [#304](https://github.com/dimforge/rapier/pull/3
 - Add the `debug-render` cargo feature that enables the `DebugRenderPipeline`: a line-based backend-agnostic
   renderer to debug the state of the physics engine.
 
-## v0.12.0-alpha.0 (2 Jan. 2022)
+### v0.12.0-alpha.0 (2 Jan. 2022)
 
 ### Fixed
 
@@ -1069,7 +1100,7 @@ reflected by an API change. See [#304](https://github.com/dimforge/rapier/pull/3
   violate their positional constraint.
 - Implement `Default` for most of the struct that supports it.
 
-## v0.11.1
+### v0.11.1
 
 ### Fixed
 
@@ -1078,7 +1109,7 @@ reflected by an API change. See [#304](https://github.com/dimforge/rapier/pull/3
 - Fix a bug where two colliders without parent would not have their collision computed even if the
   appropriate flags were set.
 
-## v0.11.0
+### v0.11.0
 
 Check out the user-guide for the JS/Typescript bindings for rapier. It has been fully rewritten and is now exhaustive!
 Check it out on [rapier.rs](https://www.rapier.rs/docs/user_guides/javascript/getting_started_js)
@@ -1095,7 +1126,7 @@ Check it out on [rapier.rs](https://www.rapier.rs/docs/user_guides/javascript/ge
 
 - Fix the build of Rapier when targeting emscripten.
 
-## v0.10.1
+### v0.10.1
 
 ### Added
 
@@ -1103,7 +1134,7 @@ Check it out on [rapier.rs](https://www.rapier.rs/docs/user_guides/javascript/ge
   rigid-body.
 - Add `Collider::set_rotation_wrt_parent` to change the translation of a collider with respect to its parent rigid-body.
 
-## v0.10.0
+### v0.10.0
 
 ### Added
 
@@ -1115,7 +1146,7 @@ Check it out on [rapier.rs](https://www.rapier.rs/docs/user_guides/javascript/ge
 - Modify the testbed's plugin system to let plugins interact with the rendering.
 - Implement `PartialEq` for most collider and rigid-body components.
 
-## v0.9.2
+### v0.9.2
 
 ### Added
 
@@ -1126,14 +1157,14 @@ Check it out on [rapier.rs](https://www.rapier.rs/docs/user_guides/javascript/ge
 
 - Fix a panic that could happen when the same collider is listed twice in the removed_colliders array.
 
-## v0.9.1
+### v0.9.1
 
 ### Added
 
 - Add `rapier::prelude::nalgebra` so that the `vector!` and `point!` macros work out-of-the-box after importing
   the prelude: `use rapier::prelude::*`
 
-## v0.9.0
+### v0.9.0
 
 The user-guide has been fully rewritten and is now exhaustive! Check it out on [rapier.rs](https://rapier.rs/)
 
@@ -1211,13 +1242,13 @@ provide their own component sets.
 - Rename `PhysicsHooksFlags` to `ActiveHooks`.
 - Add the contact pair as an argument to `EventHandler::handle_contact_event`
 
-## v0.8.0
+### v0.8.0
 
 ### Modified
 
 - Switch to nalgebra 0.26.
 
-## v0.7.2
+### v0.7.2
 
 ### Added
 
@@ -1228,13 +1259,13 @@ provide their own component sets.
 - Fix a crash that could happen after adding and then removing a collider right away,
   before stepping the simulation.
 
-## v0.7.1
+### v0.7.1
 
 ### Fixed
 
 - Fixed a bug in the broad-phase that could cause non-determinism after snapshot restoration.
 
-## v0.7.0
+### v0.7.0
 
 ### Added
 
@@ -1282,14 +1313,14 @@ Added the methods:
 - The Broad-Phase algorithm has been completely reworked to support large colliders properly (until now
   they could result in very large memory and CPU usage).
 
-## v0.6.1
+### v0.6.1
 
 ### Fixed
 
 - Fix a determinism problem that may happen after snapshot restoration, if a rigid-body is sleeping at
   the time the snapshot is taken.
 
-## v0.6.0
+### v0.6.0
 
 ### Added
 
@@ -1312,7 +1343,7 @@ Added the methods:
 - The `ContactPairFilter` and `IntersectionPairFilter` traits have been removed. They are both
   combined in a single new trait: `PhysicsHooks`.
 
-## v0.5.0
+### v0.5.0
 
 In this release we are dropping `ncollide` and use our new crate [`parry`](https://parry.rs)
 instead! This comes with a lot of new features, as well as two new crates: `rapier2d-f64` and
@@ -1391,19 +1422,19 @@ Breaking changes related to events:
 - Rename all occurrences of `Proximity` to `Intersection`.
 - The `Proximity` enum has been removed, it's replaced by a boolean.
 
-## v0.4.2
+### v0.4.2
 
 - Fix a bug in angular inertia tensor computation that could cause rotations not to
   work properly.
 - Add `RigidBody::set_mass_properties` to set the mass properties of an already-constructed
   rigid-body.
 
-## v0.4.1
+### v0.4.1
 
 - The `RigidBodyBuilder::principal_inertia` method has been deprecated and renamed to
   `principal_angular_inertia` for clarity.
 
-## v0.4.0
+### v0.4.0
 
 - The rigid-body `linvel`, `angvel`, and `position` fields are no longer public. Access using
   their corresponding getters/setters. For example: `rb.linvel()`, `rb.set_linvel(vel, true)`.
@@ -1428,7 +1459,7 @@ Breaking changes related to events:
 - Add `NarrowPhase::contact_pairs`, and `NarrowPhase::proximity_pairs` to retrieve all the contact or
   proximity pairs detected by the narrow-phase.
 
-## v0.3.2
+### v0.3.2
 
 - Add linear and angular damping. The damping factor can be set with `RigidBodyBuilder::linear_damping` and
   `RigidBodyBuilder::angular_damping`.
@@ -1437,12 +1468,12 @@ Breaking changes related to events:
   `RigidBodyBuilder::mass_properties`.
 - The restitution coefficient of colliders is now taken into account by the physics solver.
 
-## v0.3.1
+### v0.3.1
 
 - Fix non-determinism problem when using triangle-meshes, cone, cylinders, or capsules.
 - Add `JointSet::remove(...)` to remove a joint from the `JointSet`.
 
-## v0.3.0
+### v0.3.0
 
 - Collider shapes are now trait-objects instead of a `Shape` enum.
 - Add a user-defined `u128` to each colliders and rigid-bodies for storing user data.
@@ -1461,11 +1492,11 @@ Breaking changes related to events:
   and `&ProximityPairFilter`
   for filtering contact and proximity pairs.
 
-## v0.2.1
+### v0.2.1
 
 - Fix panic in TriMesh construction and QueryPipeline update caused by a stack overflow or a subtraction underflow.
 
-## v0.2.0
+### v0.2.0
 
 The most significant change on this version is the addition of the `QueryPipeline` responsible for performing
 scene-wide queries. So far only ray-casting has been implemented.
