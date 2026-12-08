@@ -24,9 +24,9 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 - [x] Audit of the fork ([audit.md](audit.md)), proposed decisions ([DECISIONS.md](../DECISIONS.md)),
       target architecture ([architecture.md](architecture.md))
 - [x] **Owner:** 2D needed, f64 kept (DECISIONS #21), bindings removed (DECISIONS #20)
-- [ ] **Owner:** soft bodies/FEM scope, website and testbed, upstream (DECISIONS, open questions)
+- [x] **Owner:** soft bodies/FEM in scope from M1 (#22), website and testbed removed (#17), no upstream (#23)
 - [x] Remove `bindings/` (C, Python, TypeScript, bevy_rapier) with their CI and workspace members
-- [ ] Remove `website/` and the testbed if the owner agrees (DECISIONS #17)
+- [x] Remove `website/`, the kiss3d testbed and the example crates with their CI jobs and dependencies (DECISIONS #17)
 - [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`
 - [ ] `rust-toolchain.toml` 1.99.0, MSRV 1.88, release profile `lto = "thin"`, `codegen-units = 1`
 - [ ] `deny.toml`, `layers.toml`, `tools/audit_workspace.py` from pragma.core; lint ratchet with
@@ -49,7 +49,8 @@ and bench numbers of the unchanged engine are committed.
 - [ ] `StageSync` waits through `wait_until` (help-while-wait, then park) (audit E5, P3)
 - [ ] Deferred BVH optimization as a `join` branch; panics → `PhysicsError` (audit F7, P5)
 - [ ] Deterministic containers instead of hash-set drains (audit F2, P7)
-- [ ] Work splits independent of `num_workers` (audit F1); golden hashes equal on 1/2/4/N workers
+- [ ] Port `tests/thread_count_determinism.rs` to the executor before removing rayon; extend it to
+      the scene suite (2D/3D, f32/f64, soft bodies) on 1/2/4/N workers (audit F1)
 - [ ] Alloc-free warm step, checked by a counting-allocator test (audit P4)
 - [ ] `log` → `tracing`, `profiling` → `puffin` feature
 

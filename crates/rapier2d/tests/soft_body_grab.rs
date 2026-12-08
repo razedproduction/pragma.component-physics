@@ -8,7 +8,7 @@ use rapier2d::prelude::*;
 /// of its own since the tear, follows it with some overshoot (healthy runs peak near 107 m/s);
 /// the divergent grab exceeded 300,000 m/s.
 const MAX_PARTICLE_SPEED: Real = 130.0;
-/// Gains of the testbed mouse joint (`src_testbed/grab.rs`).
+/// Gains of the testbed mouse joint (`src_testbed/grab.rs`, removed with the testbed; see the git history).
 const GRAB_STIFFNESS: Real = 1000.0;
 const GRAB_DAMPING: Real = 50.0;
 /// The mouse lifts by this height over one second, then circles with this radius and frequency.

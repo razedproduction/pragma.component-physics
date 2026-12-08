@@ -1,17 +1,12 @@
 ## Repository architecture
 
-The architecture of this repository is a bit unusual because we are using some tricks to have both
-the 2D and 3D version of Rapier share the same code-base. Here are the main folders:
-- **`build/`**: contains one folder per Rapier crate (for the 2D, 3D, `f32`, and `f64` versions). Each
-  crate has its own `Cargo.toml` file that adjusts some cargo features, and reference the `src` folder.
-- **`src/`**: contains the actual `.rs` source code of the Rapier physics engine.
-- **`src_testbed/`**: contains the `.rs` source code of the Rapier testbed (which our examples are based on).
-- **`examples2d/`**: simple 2D scenes showcasing some of Rapier's capabilities.
-  Run them with `cargo run --release --bin all_examples2`.
-- **`examples3d/`**: simple 3D scenes showcasing some of Rapier's capabilities.
-  Run them with `cargo run --release --bin all_examples3`.
-- **`benchmarks2d/`**: a set of 2D stress-tests, to see how Rapier performs when it has lots of elements
-  to simulate.
-- **`benchmarks3d/`**: a set of 3D stress-tests, to see how Rapier performs when it has lots of elements
-  to simulate. We use the these benchmarks to track the performances of Rapier after some changes,
-  and spot unexpected regressions: https://www.rapier.rs/benchmarks/
+The 2D and 3D, `f32` and `f64` versions of the engine share one code base. Here are the main folders:
+- **`src/`**: the `.rs` source code of the physics engine.
+- **`crates/`**: one folder per engine crate (`rapier2d`, `rapier3d`, `rapier2d-f64`, `rapier3d-f64`). Each
+  crate has its own `Cargo.toml` that selects the dimension and precision features and points at `src/`; the
+  integration tests of each build live in its `tests/` folder. The same folder holds the URDF, MJCF and mesh
+  loaders (`rapier3d-urdf`, `mjcf-rs`, `rapier3d-mjcf`, `rapier3d-meshloader`).
+- **`assets/`**: meshes and robot models used by tests and, later, by the headless scene suite
+  ([docs/roadmap.md](docs/roadmap.md), M0).
+- **`docs/`**: the design of the pragma component: [audit](docs/audit.md), [architecture](docs/architecture.md),
+  [roadmap](docs/roadmap.md); the decisions are in [DECISIONS.md](DECISIONS.md).

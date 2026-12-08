@@ -45,21 +45,13 @@ and open-source!
 The easiest way to get started with Rapier is to:
 
 1. Read the [user-guides](https://www.rapier.rs/docs/).
-2. Play with the examples: `cargo run --release --bin all_examples2` and `cargo run --release --bin all_examples3`.
-   The examples of every language and integration are listed [below](#examples).
-3. Don't hesitate to ask for help on [Discord](https://discord.gg/vt9DJSW), or by opening an issue on GitHub.
+2. Don't hesitate to ask for help on [Discord](https://discord.gg/vt9DJSW), or by opening an issue on GitHub.
 
-## Examples
+## Scope of this repository
 
-| Variant | Examples | User-guide snippets |
-| --- | --- | --- |
-| Rust | [`examples2d/`](examples2d/), [`examples3d/`](examples3d/), [`examples3d-f64/`](examples3d-f64/) | [2D](website/docs-examples/2d/rust/examples/), [3D](website/docs-examples/3d/rust/examples/) |
-
-The user-guide snippets are the code shown in the [user guide](https://rapier.rs/docs/): they are compiled to
-make sure the guide stays up to date.
-
-The language bindings (C, Python, TypeScript) and the Bevy plugin of upstream Rapier are not part of this
-repository: pragma.component-physics is the physics of the pragma engine and is used from Rust.
+pragma.component-physics is the physics of the pragma engine and is used from Rust. Upstream Rapier's language
+bindings (C, Python, TypeScript), Bevy plugin, website and kiss3d testbed with its example scenes are not part of
+it. The design of the component is in [DECISIONS.md](DECISIONS.md) and [docs/](docs/).
 
 ## Performance
 
@@ -82,7 +74,7 @@ rapier3d = { version = "*", features = ["parallel"] }
 ## AI coding disclaimer and policy
 
 AI coding is extensively used for the implementation and maintenance of the following crates: `mjcf-rs`,
-`rapier3d-mjcf`, including their tests, examples, and docs.
+`rapier3d-mjcf`, including their tests and docs.
 
 We actively use AI assistance (with human reviews) for the following tasks:
 - Documentation generation.
@@ -101,8 +93,6 @@ We accept contributions involving AI coding as long as:
   on our [blog](https://www.dimforge.com/blog).
 - [User guide](https://www.rapier.rs/docs/): Learn to use Rapier in your project by reading the official User Guides.
 - [Discord](https://discord.gg/vt9DJSW): Come chat with us, get help, suggest features, on Discord!
-- [NPM packages](https://www.npmjs.com/search?q=%40dimforge): Check out our NPM packages for Rapier, if you need to
-  use it with JavaScript/Typescript.
 
 Please make sure to familiarize yourself with our [Code of Conduct](CODE_OF_CONDUCT.md)
 and our [Contribution Guidelines](CONTRIBUTING.md) before contributing or participating in
