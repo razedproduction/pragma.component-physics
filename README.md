@@ -1,99 +1,211 @@
-<p align="center">
-  <img src="./assets/rapier-logo.jpg" alt="crates.io">
-</p>
-<p align="center">
-    <a href="https://discord.gg/vt9DJSW">
-        <img src="https://img.shields.io/discord/507548572338880513.svg?logo=discord&colorB=7289DA">
-    </a>
-    <a href="https://github.com/dimforge/rapier/actions">
-        <img src="https://github.com/dimforge/rapier/workflows/Rapier%20CI%20build/badge.svg" alt="Build status">
-    </a>
-    <a href="https://crates.io/crates/rapier2d">
-         <img src="https://img.shields.io/crates/v/rapier2d.svg?style=flat-square" alt="crates.io">
-    </a>
-    <a href="https://crates.io/crates/rapier3d">
-         <img src="https://img.shields.io/crates/v/rapier3d.svg?style=flat-square" alt="crates.io">
-    </a>
-    <a href="https://opensource.org/licenses/Apache-2.0">
-        <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg">
-    </a>
-</p>
-<p align = "center">
-    <strong>
-        <a href="https://rapier.rs">Website</a> | <a href="https://rapier.rs/docs/">Documentation</a>
-    </strong>
-</p>
+# pragma.component-physics
 
------
+[![CI](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml/badge.svg)](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml)
+![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-<p align = "center">
-<b>2D and 3D physics engines</b>
-<i>for the Rust programming language.</i>
-</p>
+**pragma.component-physics** is a pure-Rust 2D and 3D physics engine for game engines and
+frameworks built on [pragma.core](https://github.com/razedproduction/pragma.core). It simulates
+rigid bodies, joints and articulations, soft bodies and FEM, and (after 1.0) the world around
+them: air, water, heat, destruction, vehicles and active characters. It is a reworked fork of
+[Rapier](https://github.com/dimforge/rapier) by Dimforge.
 
------
+It is built to be **fast, deterministic and fault-tolerant**: the same inputs give bit-identical
+results on any number of workers and on every supported platform, and no fault in one body,
+island or solver stops the world.
 
-## What is Rapier?
+## The pragma ecosystem
 
-Rapier is a set of 2D and 3D physics engines for games, animation, and robotics. These crates
-are `rapier2d`, `rapier3d`, `rapier2d-f64`, and `rapier3d-f64`. They are written with the Rust
-programming language, by the [Dimforge](https://dimforge.com) organization. It is forever free
-and open-source!
+pragma.component-physics is a component of the **pragma** ecosystem. Every pragma component is
+built on top of pragma.core and runs its work as tasks of the core's pool and frame graph, so one
+engine has one scheduler. This component owns no threads.
 
-## Getting started
+| Component | Crate | What it is |
+|---|---|---|
+| [pragma.core](https://github.com/razedproduction/pragma.core) | [`pragma_core`](https://crates.io/crates/pragma_core) | Threads, jobs, the frame graph, async tasks |
+| [pragma.component-ecs](https://github.com/razedproduction/pragma.component-ecs) | [`pragma_ecs`](https://crates.io/crates/pragma_ecs) | Entity Component System: systems run as frame-graph tasks |
+| [pragma.component-rhi](https://github.com/razedproduction/pragma.component-rhi) | [`pragma_rhi`](https://crates.io/crates/pragma_rhi) | Render Hardware Interface (Vulkan, D3D12 via wgpu) |
+| [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | `pragma_renderer` | 3D and 2D renderer |
+| [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | `pragma_audio` | Spatial, physically based audio, driven by this component's events |
+| **pragma.component-physics** (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, vehicles, characters |
 
-The easiest way to get started with Rapier is to:
+## Status
 
-1. Read the [user-guides](https://www.rapier.rs/docs/).
-2. Don't hesitate to ask for help on [Discord](https://discord.gg/vt9DJSW), or by opening an issue on GitHub.
+**0.0.1 — M0, foundation and design.** The audit of the fork, the decisions and the full design
+are written, and the repository has been cut down to the engine: the language bindings, the
+website, the testbed and the example crates are removed. The engine code itself is still the
+fork's, under its `rapier*` crate names; the rework starts with the M0 baseline (golden hashes and
+benchmarks of the unchanged engine) and M1 (pragma.core instead of rayon). See the
+[roadmap](docs/roadmap.md), the [architecture](docs/architecture.md) and the [audit](docs/audit.md).
 
-## Scope of this repository
+## Why a fork, not a dependency
 
-pragma.component-physics is the physics of the pragma engine and is used from Rust. Upstream Rapier's language
-bindings (C, Python, TypeScript), Bevy plugin, website and kiss3d testbed with its example scenes are not part of
-it. The design of the component is in [DECISIONS.md](DECISIONS.md) and [docs/](docs/).
+Rapier is a fast, mature engine, and the fork already adds persistent islands, a quarantine for
+non-finite state, soft bodies with plasticity and tearing, and an experimental FEM solver. It is
+not yet a pragma component. Measured at the fork ([audit](docs/audit.md)):
 
-## Performance
+- **Its own threads.** rayon in 19 files (~30 parallel calls), an own thread pool per pipeline, a
+  `broadcast` that wakes every worker, spin barriers that never yield to other work. Inside a pragma
+  engine that is two schedulers fighting for the same cores.
+- **Panics and unchecked state.** About 140 `unwrap`/`expect`/`panic!` sites in the library, panics on invalid
+  user input, a detached task whose panic aborts, one global handle generation that wraps after
+  2³² removals, silent fallbacks in the solver's gathers.
+- **Callbacks instead of data.** Events through `&dyn EventHandler` and channels, without the
+  impulse, slip and material data that physically based audio needs; no batch or background
+  queries.
+- **Determinism tied to rayon.** A thread-count determinism test exists for one scene; hash-set
+  drains and worker-count-dependent splits still reach the schedule.
 
-SIMD-batched constraint solving and contact processing are always on: the
-solver processes 4 contact manifolds per instruction, falling back to scalar
-code on targets without SIMD support. For performance-sensitive applications,
-also enable:
+The fork keeps the numerics, proven by golden per-step hashes of the unchanged engine, and reworks
+the rest to the ecosystem's rules, milestone by milestone.
 
-- **`parallel`** — multithreading of the whole physics step (broad phase,
-  narrow phase, solver) through rayon. On CPUs with heterogeneous cores
-  (Apple silicon, Intel hybrid), also call
-  `PhysicsPipeline::set_dedicated_thread_pool(None)` to run the step on a
-  pool sized to the performance cores only: the solver's barrier-paced stages
-  otherwise run at the speed of the slowest (efficiency) core.
+## Design at a glance
 
-```toml
-rapier3d = { version = "*", features = ["parallel"] }
+### The core (M1–M7)
+
+- **On pragma.core.** Every parallel stage runs through a `StepExecutor` on the pragma.core pool:
+  `parallel_for` over fixed blocks, `join`, `scope`, help-while-wait instead of spinning. A serial
+  executor runs the same code under Miri.
+- **Deterministic.** Bit-identical state on 1, 2 and N workers, debug and release, Windows and
+  Linux: work splits from data size only, fixed reduction trees, sorted containers, no FMA
+  contraction, `libm` transcendentals. A per-step state hash is checked against golden files in CI
+  and exposed for network desync detection. Worlds run in one of three sync modes —
+  **Strict** (networked, lockstep or rollback), **SameMachine** (replays on one machine), **Local**.
+- **Fault-tolerant.** Typed errors where the caller decides, containment everywhere else:
+  non-finite state is quarantined; a diverging island is re-solved, rolled back or put to sleep; the
+  step is a transaction rolled back on a panic; derived structures are rebuilt from the canonical
+  data when a check fails; time, memory and GPU faults degrade instead of failing; checkpoints plus
+  the command log replay any fault exactly ([fault tolerance](docs/fault-tolerance.md)).
+- **Data, not callbacks.** Contact, intersection and structural events land in a sorted
+  `PhysicsFrame` with impulses, slip and relative velocities, materials and the time inside the
+  step — the inputs of pragma.component-audio's contact synthesis. Allocation-free after warm-up.
+- **On the frame graph.** `physics.pre` → `physics.step` → `physics.events`; gameplay writes
+  through queued commands, and every reader runs in parallel after the step. A fixed step with
+  interpolation.
+- **Queries for real workloads.** Batch rays and batch shape casts (≤ 64 per batch, deterministic
+  ties), query snapshots for background jobs (AI, acoustics), acoustic filter flags.
+- **Materials.** A `MaterialId` on every collider, carried by contacts and hits, with an optional
+  friction/restitution table per material pair.
+- **2D and 3D, f32 and f64.** One source, four engine builds. Large worlds through `DIsometry3`
+  poses and origin rebasing, without paying for f64 dynamics.
+
+### Solvers (after 1.0)
+
+Optional, each behind its own feature, each with quality levels 0–3, a time budget and spatial LOD
+([solvers](docs/solvers.md)). They share data through fields (wind, pressure, temperature, density,
+water) and a force accumulator, never by calling each other:
+
+| Family | Solvers |
+|---|---|
+| Air | atmosphere (pressure, density, temperature with altitude), pressure compartments with flooding, wind field, aerodynamics (drag, lift, Magnus, panels, rotors), gas and smoke, blast waves |
+| Water | hydrodynamics of bodies (buoyancy, drag, slamming), ocean (FFT and Gerstner), shallow water, particle-grid liquids |
+| Heat | thermal and combustion, fire spread, phase changes (melt, freeze, boil) |
+| Destruction | fracture (pre-fractured and run time), structural integrity and collapse |
+| Ground and particles | granular materials, deformable terrain (ruts, craters, digging, snow), particles and debris |
+| Special | force fields, orbital mechanics, rods, cables, hair and vegetation, offline modal analysis for audio |
+
+**GPU acceleration** through [pragma_rhi](https://github.com/razedproduction/pragma.component-rhi)
+for the data-parallel solvers (grids, particles, height fields), coupled one tick late through async
+readback, with a CPU fallback for every GPU solver. The rigid-body core stays on the CPU.
+
+### Vehicles (after 1.0)
+
+A vehicle is **composed per entity** ([vehicles](docs/vehicles.md)): the developer picks each
+component — wheels with their own contact, suspension and tyre models, engine, clutch, gearbox,
+transfer case, differentials, brakes, steering, aero, damage, each assist — and each component has
+interchangeable models, built in or the game's own:
+
+- from a ray-cast wheel and a grip curve to linkage suspensions, Magic Formula tyres and a
+  driveline with torque converter, dual clutch, limited-slip and Torsen differentials, ABS, TCS and
+  ESC, solved implicitly inside the physics step;
+- **deformable tyres** with soft-body physics: visual, a flexible-ring model, or a full soft body
+  that envelops obstacles, runs flat and bursts;
+- semi-arcade feel through tunable **assists** on top of a consistent model, not fake physics;
+  presets (Arcade, Semi-arcade, Sim-lite, Simulation) are optional, editable templates;
+- optional simulator-grade components: tyre data fitting, track surface data, aero maps, chassis
+  flex, thermal models, a 1 kHz loop for direct-drive wheels, telemetry export;
+- cars, trucks, trailers, motorcycles, tracked and off-road vehicles, rail, boats and aircraft on
+  the same engine and driveline.
+
+### Active characters (after 1.0)
+
+Characters held up by their own muscles, not animated ([characters](docs/characters.md)): they
+balance, stagger and step, catch their fall, brace, grab ledges and hang, roll down stairs, react
+to shots, blasts and vehicles, and get up. The body is a multibody driven by stable PD muscles;
+behaviours with body-part masks and priorities run over balance, stepping, pose-tracking and
+reach controllers; typed requests in, typed events out; animation blends in both directions. Any
+body shape through profiles, not one tuned skeleton.
+
+## Crates
+
+The target layout ([DECISIONS #44](DECISIONS.md)); today the engine crates still carry their
+`rapier*` names, and the rest is design.
+
+| Layer | Crate | What it is | When |
+|---|---|---|---|
+| 0 | `pragma_physics3d`, `pragma_physics2d`, `pragma_physics3d_f64`, `pragma_physics2d_f64` | The engine (one source, four builds): rigid and soft bodies, joints, CCD, queries, events | M0 rename, M1–M7 |
+| 1 | `pragma_physics_framework` | `Solver`, fields, force accumulator, body proxies, in-step stages | M8 |
+| 1 | `pragma_physics_gpu` | GPU kernel library and SDFs on `pragma_rhi` | M9 |
+| 2 | `pragma_physics_air`, `_water`, `_media`, `_thermal`, `_destruct`, `_fx`, `_fields` | Additional solvers | M8–M16 |
+| 2 | `pragma_physics_vehicles` | Vehicles | V1–V4 |
+| 2 | `pragma_physics_character` | Active characters | C1–C3 |
+| 3 | `pragma_physics_graph` | Frame-graph tasks, `PhysicsWorld`, `PhysicsFrame`, fixed step | M3 |
+| 4 | `pragma_physics` | Facade: features per family, re-exports `pragma_core` and `pragma_math` | M3 |
+| 5 | scene runner, benches, tools | Golden hashes, benchmarks, tuning tools (`publish = false`) | M0 |
+
+The URDF, MJCF and mesh loaders stay in the workspace as separate crates, unpublished for now.
+
+## Building
+
+```bash
+cargo test --workspace
 ```
 
-## AI coding disclaimer and policy
+Soft bodies are always built today; the experimental FEM solver is behind a feature:
 
-AI coding is extensively used for the implementation and maintenance of the following crates: `mjcf-rs`,
-`rapier3d-mjcf`, including their tests and docs.
+```bash
+cargo test -p rapier3d --features fem
+```
 
-We actively use AI assistance (with human reviews) for the following tasks:
-- Documentation generation.
-- Changelogs generation.
-- Tests generation.
-- CI configuration and scripts.
+The minimum supported Rust version is 1.88, the same as the rest of the ecosystem; the toolchain
+is pinned to 1.99.0 in M0. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-We accept contributions involving AI coding as long as:
-- They are verified to work properly by a human.
-- The code quality is up to human-written code standards.
-- Include non-regression tests whenever applicable (which itself can be AI-generated).
+## Reliability
 
-## Resources and discussions
+The rules of pragma.core, introduced with a ratchet (today's counts may only go down) and checked
+in CI from M0:
 
-- [Dimforge](https://dimforge.com): See all the open-source projects we are working on! Follow our announcements
-  on our [blog](https://www.dimforge.com/blog).
-- [User guide](https://www.rapier.rs/docs/): Learn to use Rapier in your project by reading the official User Guides.
-- [Discord](https://discord.gg/vt9DJSW): Come chat with us, get help, suggest features, on Discord!
+- **Pure Rust.** No C/C++ compiled into the dependency tree (`cargo deny`, `tools/audit_workspace.py`).
+- **No panics in the library.** `unwrap`/`expect`/`panic!`/unchecked indexing are denied by lints,
+  driven to zero in the step path by M2; failures are typed `#[non_exhaustive]` errors or reported
+  recoveries.
+- **Budgeted `unsafe`.** Only in the engine crates and only in listed files, with exact counts, a
+  `SAFETY` comment on every block, Miri on the serial path and a loom model of the solver's stage
+  synchronization.
+- **Golden hashes before changes.** Every change to the engine is checked against the per-step
+  hashes of the unchanged engine; a change of results is a reviewed change of the golden files.
+- **Bench gate.** Per-stage and per-scene benchmarks; a change slower than the gate fails CI.
+- **Fault injection.** Every fault-tolerance guarantee has a test that injects its fault.
+- **Layered.** Crates depend only on lower layers (`layers.toml`).
 
-Please make sure to familiarize yourself with our [Code of Conduct](CODE_OF_CONDUCT.md)
-and our [Contribution Guidelines](CONTRIBUTING.md) before contributing or participating in
-discussions with the community.
+## Platforms
+
+Windows and Linux (x86_64), tested in CI. GPU solvers run on Vulkan and D3D12 through `pragma_rhi`.
+
+## Documentation
+
+- [Audit of the fork](docs/audit.md): conflicts, fixes, speed-ups
+- [Architecture](docs/architecture.md)
+- [Fault tolerance](docs/fault-tolerance.md)
+- [Solvers and GPU acceleration](docs/solvers.md)
+- [Vehicles](docs/vehicles.md)
+- [Active characters](docs/characters.md)
+- [Roadmap](docs/roadmap.md)
+- [Decision log](DECISIONS.md)
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+[Apache-2.0](LICENSE) © 2026 razed. A reworked fork of [Rapier](https://github.com/dimforge/rapier)
+© Dimforge (Apache-2.0); see [NOTICE](NOTICE). Not affiliated with or endorsed by Dimforge.

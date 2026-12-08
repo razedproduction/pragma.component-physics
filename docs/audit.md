@@ -107,7 +107,7 @@ the fork's strongest part; it is adapted (executor, determinism, soundness), not
 |---|---|---|
 | Rigid bodies, colliders, joints, multibodies, CCD, islands, quarantine | **Keep** (core) | The base set audio's contract and any game needs |
 | Character controller, ray-cast vehicle (`src/control`) | **Keep**, feature `control` | Games need them; no extra dependency |
-| Soft bodies, plasticity, tearing, clusters | **Keep**, in scope from M1 (DECISIONS #22), feature `soft-bodies` | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
+| Soft bodies, plasticity, tearing, clusters | **Keep**, in scope from M1 (DECISIONS #22); always built today, a `soft-bodies` feature only if M0 measures a cost (#49) | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
 | FEM solver | Keep behind `fem`, marked experimental | As today |
 | `debug-render` | Keep the line/point output (no renderer dependency); drawing goes to pragma.component-renderer | Renderer-agnostic already |
 | URDF / MJCF / mesh loaders | **Move** to their own crates in the workspace at a higher layer, publish later | Robotics, not games; they pull `roxmltree`, `urdf-rs`, `mesh-loader` |

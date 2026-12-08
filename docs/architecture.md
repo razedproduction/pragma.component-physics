@@ -45,8 +45,8 @@ Features of the engine crates:
 | `std` | ✅ | std (the pool executor needs it); without it: `alloc` + the serial executor |
 | `parallel` | ✅ | the `pragma_core` executor (otherwise only `Serial`) |
 | `control` | ✅ | kinematic character controller; ray-cast vehicle until V1 moves it to `pragma_physics_vehicles` (vehicles.md §8) |
-| `soft-bodies` | — | soft bodies, plasticity, tearing, clusters |
-| `fem` | — | experimental FEM solver (implies `soft-bodies`) |
+| `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); introduced only if the M0 measurement shows a cost for worlds without soft bodies (DECISIONS #49) |
+| `fem` | — | experimental FEM solver (exists today) |
 | `serde` | — | snapshots and replays |
 | `debug-render` | — | line/point output for a debug renderer |
 | `simd8` | — | 8-lane solver: a separate determinism class (DECISIONS #8) |

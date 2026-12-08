@@ -58,6 +58,7 @@ the next workspace minor release after it is done.
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
       numbers M1 and M6 compare against; bench gate in CI
 - [ ] Cost of `libm` transcendentals (determinism by default) measured; `native-math` class decided (audit F17)
+- [ ] Cost of always-built soft bodies for worlds without them measured; `soft-bodies` feature decided (DECISIONS #49)
 - [ ] CI: Windows + Linux, fmt, clippy (ratchet), test, doc, MSRV, deny, audit, golden hashes
 
 **Done when:** the repository builds only the pragma crates, CI is green, and the golden hashes

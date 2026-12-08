@@ -1,0 +1,9 @@
+pragma.component-physics
+Copyright 2026 razed
+
+This product is a reworked fork of Rapier (https://github.com/dimforge/rapier),
+Copyright (c) 2020 Sébastien Crozet, Dimforge EURL and the Rapier contributors,
+licensed under the Apache License, Version 2.0.
+
+Modifications by razed are licensed under the Apache License, Version 2.0.
+See LICENSE for the full license text.
