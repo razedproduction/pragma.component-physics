@@ -1,0 +1,215 @@
+# Additional solvers and GPU acceleration
+
+Status: **design**. Work on everything here starts **after the core rework** (roadmap M1–M7); the
+order is in [roadmap.md](roadmap.md) (M8–M16). Decisions: [DECISIONS.md](../DECISIONS.md) #24–#30.
+
+**Goal.** Plausible real-time simulation of almost everything a game world contains — solids,
+liquids, gases, air, heat, destruction, granular matter, vehicles — fast enough to run beside
+rendering, audio and gameplay in one frame. "Plausible" is the contract, not engineering accuracy:
+each solver is the cheapest model that looks and sounds right at game scale, with quality levels
+that trade resolution for time.
+
+## 1. The solver catalog
+
+The owner's list: aerodynamics, hydrodynamics, atmospheric pressure. Added by this design: the
+rest of the table. Legend for **Where**: CPU = runs on the pool, deterministic class A (§4);
+GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
+
+### 1.1 Core (already in the engine, reworked in M1–M7)
+
+| Solver | What it covers |
+|---|---|
+| Rigid bodies, joints, multibodies, CCD | everything solid |
+| Soft bodies (XPBD), plasticity, tearing, clusters; FEM | cloth, ropes, jelly, flesh, deformable shells |
+| Character controller, ray-cast vehicle | player movement, simple cars |
+
+### 1.2 Air and atmosphere
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S1 | **Atmosphere** (owner) | ISA standard atmosphere: pressure, temperature, density vs altitude; humidity; global or per region; time-varying weather parameters | CPU | aero, buoyancy of gases, audio N8, thermal |
+| S2 | **Pressure compartments** (added) | Graph of closed volumes (rooms, hulls, tanks, airlocks) linked by openings; gas mass and pressure per volume, flow through openings by the orifice equation; decompression, vacuum, sealed rooms, blast overpressure inside buildings. The same graph carries **liquid flooding** (ship holds, flooded corridors) | CPU | forces on doors and bodies near openings, audio (whoosh, pressure), gameplay |
+| S3 | **Wind field** (added) | Global wind + local volumes (fans, vents, rotor wash, explosions) + spectral turbulence; optional coarse grid pass for wind shadows behind obstacles | CPU (coarse), GPU (dense grid) | aero, cloth, vegetation, particles, audio N8 wind |
+| S4 | **Aerodynamics** (owner) | Per-body: drag and lift from shape coefficients, Magnus effect; **surface panels** for wings, sails, fins, control surfaces (lift/drag curves per panel, stall); **blade-element** rotors and propellers; ground effect | CPU | rigid bodies (forces), vehicles, projectiles |
+| S5 | **Gas and smoke dynamics** (added) | Sparse Eulerian grid (stable fluids, MacCormack advection, vorticity confinement), density, temperature, buoyancy of hot gas | GPU | fire (S9), visuals, wind (S3) locally |
+| S6 | **Blast waves** (added) | Explosions as a pressure front: overpressure and impulse vs distance (Friedlander), occlusion by geometry via the compartment graph (S2) and rays; impulses on bodies, breaks (S11) | CPU | rigid bodies, destruction, audio |
+
+### 1.3 Water and liquids
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S7 | **Hydrodynamics of bodies** (owner) | **Buoyancy** from the submerged volume (per-triangle clipping against the water surface, or a voxel proxy), hydrodynamic drag and lift per triangle (pressure and viscous terms), slamming, planing hulls, added mass | CPU | rigid and soft bodies, vehicles (boats), audio N12 splashes |
+| S8a | **Ocean** (added) | Spectral FFT waves (Phillips/JONSWAP) + Gerstner detail; a height/velocity query for S7; wakes as local height perturbations | GPU, CPU query copy | S7, renderer |
+| S8b | **Shallow water** (added) | Height-field (SWE) solver on a grid: rivers, floods, dam breaks, pools filling and draining, waves hitting shores; interacts with terrain and bodies | GPU (CPU at low res) | S7, terrain, S2 flooding |
+| S8c | **Particle-grid liquids** (added) | FLIP/APIC (and PBF for small splashes): pouring, splashing, filling containers, liquid in vehicles; sparse grids, narrow-band around the surface | GPU | S7 coupling, renderer (surface), audio N12 |
+
+### 1.4 Heat, fire, phase changes (added)
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S9 | **Thermal and combustion** | Temperature per body/collider and per compartment; conduction between touching bodies, convection to air, radiation approximated; ignition temperature, fuel, burn rate, fire spread across surfaces and materials; heat source into gas (S5) and pressure (S2) | CPU (coarse), GPU (fire grid via S5) | materials, gameplay, audio |
+| S10 | **Phase changes** | Melting, freezing, boiling, evaporation as material transitions: a body becomes a liquid emitter (S8c), water freezes into a static collider, a soft body hardens | CPU (rules), GPU (S8c) | all |
+
+### 1.5 Destruction and structure (added)
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S11 | **Fracture** | Pre-fractured Voronoi pieces (authored or baked) + runtime fracture by impact energy; glue joints between pieces with break thresholds; debris LOD (small pieces become particles) | CPU, debris on GPU (S16) | audio N9, renderer |
+| S12 | **Structural integrity** | Support graph of a building (pieces, connections, loads); load propagation to the ground; collapse when a support is lost | CPU | S11 |
+
+### 1.6 Granular matter and terrain (added)
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S13 | **Granular materials** | MPM (Drucker–Prager) for sand, snow, mud, gravel in volume — the same particle-grid core as S8c | GPU | bodies (coupling), renderer |
+| S14 | **Deformable terrain** | Height-field deformation: tracks, craters, digging, snow compaction; material layers; erosion by water from S8b optional | CPU/GPU | vehicles, S8b |
+
+### 1.7 Vehicles and mechanisms (added)
+
+| # | Solver | Model | Where |
+|---|---|---|---|
+| S15 | **Vehicle dynamics** | Tire models (brush and Pacejka '89/'96) with load and slip, suspension, drivetrain (engine torque curves, clutch, gearbox, differentials incl. limited-slip), tracked vehicles, motorcycles; boats via S7, aircraft via S4 | CPU |
+
+### 1.8 Effects, fields, special cases (added)
+
+| # | Solver | Model | Where |
+|---|---|---|---|
+| S16 | **Particles and debris** | Millions of particles colliding with the world through a signed distance field (§3.3) and depth; one-way coupled; wind (S3), drag, buoyancy | GPU |
+| S17 | **Force fields** | Point and planetary gravity, custom fields (vortex, attractor, magnets as dipoles), per-region gravity | CPU |
+| S18 | **Orbital mechanics** | N-body gravity with a symplectic integrator, patched conics for many bodies, f64 (DECISIONS #21) | CPU |
+| S19 | **Rods, hair, vegetation** | Cosserat rods (stretch, bend, twist) for cables and hair; reduced-order trees and grass bending in wind (S3) | CPU (rods), GPU (vegetation) |
+| S20 | **Active ragdolls and muscles** | Hill-type muscle actuators on multibody joints, pose targets, balance controllers | CPU |
+| S21 | **Modal analysis (offline)** | FEM modal analysis of shapes in the asset pipeline (audio N13) | CPU, offline tool |
+
+Out of scope: engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
+combustion, molecular or relativistic physics.
+
+## 2. One framework for all solvers (DECISIONS #26)
+
+Every additional solver is a crate on top of the engine and plugs in the same way:
+
+```rust
+// Sketch.
+pub trait Solver: Send + Sync {
+    fn name(&self) -> &'static str;
+    fn tier(&self) -> DeterminismTier;                 // §4
+    fn declare(&self, access: &mut SolverAccess);      // fields and bodies it reads and writes
+    fn step(&mut self, ctx: &mut SolverContext<'_>) -> Result<(), PhysicsError>;
+    fn budget(&self) -> &Budget;                       // §5
+}
+```
+
+Shared data between solvers goes through three channels, never by direct calls:
+
+| Channel | What | Who writes | Who reads |
+|---|---|---|---|
+| **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity | S1, S2, S3, S5, S8, S9 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
+| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, applied at the next substep | S4, S6, S7, S8c, S13, S15, S17, S20 | the core step |
+| **Body proxies** | poses, velocities, shapes and an SDF of the bodies other solvers collide with, uploaded once per step | the core step | S8, S13, S16 (GPU), S7 |
+
+Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
+
+```
+fields (S1,S2,S3) ─► force models (S4,S6,S7,S15,S17,S20) ─► core step (rigid, soft, joints)
+     ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
+     ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
+```
+
+Coupling with GPU solvers is **one tick late** by design: their forces on rigid bodies are read
+back asynchronously and applied in the next tick. At 60 Hz this is invisible and it keeps the CPU
+step from ever waiting on the GPU.
+
+## 3. GPU acceleration (DECISIONS #24, #25)
+
+### 3.1 What runs on the GPU
+
+Data-parallel, high-count, locally-coupled work: grids and particles (S5, S8, S13, S16, S3 dense,
+S19 vegetation, S11 debris). **Not** the rigid-body core by default: islands of a few thousand
+contacts are latency-bound, gameplay needs their result in the same tick, and their determinism
+contract (class A) cannot be held across GPU vendors. A GPU rigid-body mode for massive debris
+(tens of thousands of bodies, class B) is an option for M16, not the base.
+
+### 3.2 How it runs
+
+- Through **pragma_rhi** compute pipelines (WGSL validated by naga), recorded as frame-graph tasks;
+  physics owns no device, queue or thread of its own.
+- **Async:** dispatch in tick N, read back in tick N+1 (rhi's asynchronous readback); results the
+  renderer needs (water surface, smoke density, particles) stay on the GPU and are shared with
+  pragma.component-renderer as buffers, never read back.
+- **CPU fallback** for every GPU solver: the same algorithm on the pool at reduced resolution, so a
+  server, a headless test or a machine without compute still simulates (and class A gameplay can
+  rely on the fallback, §4).
+- A shared kernel library `pragma_physics_gpu`: radix sort, prefix scan, compaction, uniform and
+  sparse grids (neighbor search, P2G/G2P), SDF generation and sampling, reductions in a fixed
+  order. FLIP, MPM, SPH, smoke and SWE are built from it.
+
+### 3.3 Collision for GPU solvers
+
+A world **signed distance field** (sparse bricks around static geometry, rebuilt on
+`geometry_version` changes) plus per-body local SDFs of dynamic proxies; particles and grid cells
+collide against it. Built on the GPU from the colliders; the CPU fallback uses parry queries.
+
+### 3.4 What pragma_rhi needs (to be added there)
+
+| Need | Why |
+|---|---|
+| Large storage buffers, buffer sub-allocation, buffer aliasing between passes | grids and particle pools of 10⁶–10⁷ elements |
+| Integer atomics on storage buffers (`atomicAdd`, `atomicMin/Max`, compare-exchange) | P2G scatter with fixed-point accumulation (deterministic, §4), sorting, compaction |
+| Indirect dispatch | particle counts known only on the GPU |
+| Async compute (a compute queue overlapping graphics, where the backend has one) | physics GPU work beside rendering |
+| Timestamp queries | per-solver GPU budgets (§5) |
+| Subgroup operations (optional, with fallback) | faster scans and reductions |
+| Shared buffers with the renderer, without readback | water, smoke, particles drawn directly |
+| Persistent readback ring with bounded latency | one-tick-late coupling |
+| Shader specialization constants / pipeline variants by quality level | quality tiers without recompiling |
+| Null-backend execution of compute (CPU reference) | tests and goldens without a GPU |
+
+## 4. Determinism tiers (DECISIONS #25)
+
+| Tier | Guarantee | Who | Use |
+|---|---|---|---|
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20), CPU fallbacks | gameplay, network rollback, replays |
+| **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
+| **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
+
+Rule: tier C never writes the force accumulator; tier B writes it only when the game declares the
+world `single_machine` — a networked game couples gameplay through the tier A fallback of the same
+solver, and runs the GPU version for presentation.
+
+## 5. Real time: budgets, levels, LOD (DECISIONS #28)
+
+"Almost everything, fast" holds only with explicit budgets:
+
+- **Budgets.** Each solver has a CPU and a GPU time budget per tick (from timestamp queries and pool
+  stats). A solver over budget drops to its next quality level the next tick; under budget for a
+  while, it climbs back. Same mechanism as audio's quality ladder (audio DECISIONS #19).
+- **Levels.** Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
+  `docs/physics.md` §1.1). Example S8: 0 none, 1 flat water plane + buoyancy, 2 FFT ocean + SWE at
+  low res, 3 SWE high res + FLIP splashes.
+- **Spatial LOD.** Simulation regions around points of interest (player, camera, active events):
+  full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate
+  only where something happens.
+- **Capabilities.** The engine reports which solvers and levels are active in `PhysicsFrame`
+  (`PhysicsCapabilities`), which is what audio's contract expects (MEDIA, ATMOSPHERE, WIND_FIELD,
+  FLUID_EVENTS, FRACTURE, SOFT_BODIES, MODAL_MODELS).
+
+## 6. Crates and layers (extends DECISIONS #4)
+
+```
+L3  pragma_physics            facade: features per solver family
+L2  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
+L1  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast
+    pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
+    pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
+    pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
+    pragma_physics_destruct   S11 fracture, S12 structural integrity
+    pragma_physics_vehicles   S15 vehicle dynamics
+    pragma_physics_fx         S16 particles, S19 vegetation
+    pragma_physics_fields     S17 force fields, S18 orbital
+L0½ pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
+L0  pragma_physics{2d,3d}[_f64]  core engine
+```
+
+S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods and S20
+muscles extend the core (joints and multibodies). S21 is a tool (`physics_tools`, unpublished).
+Each L1 crate is behind a facade feature; a game links only what it uses.

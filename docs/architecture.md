@@ -1,7 +1,9 @@
 # pragma.component-physics architecture
 
 Status: **design (M0)**. Nothing here is implemented; the code in `src/` is still the Rapier fork
-at `475caa3`. The reasons are in [DECISIONS.md](../DECISIONS.md) (proposed), the findings that
+at `475caa3`. This document covers the core (M0–M7); GPU acceleration and the additional solvers
+(aerodynamics, hydrodynamics, atmosphere and the rest) are in [solvers.md](solvers.md).
+The reasons are in [DECISIONS.md](../DECISIONS.md) (proposed), the findings that
 drive them in [audit.md](audit.md), the order of work in [roadmap.md](roadmap.md).
 
 ## 1. Place in the stack

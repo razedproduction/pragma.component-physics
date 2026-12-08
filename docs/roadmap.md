@@ -16,6 +16,15 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | M5 | 0.5.0 | Public math on `pragma_math` (after pragma.component-math M3); large worlds | 📋 |
 | M6 | 0.6.0 | Performance pass with the bench gate; hardening (fuzz, soak, semver) | 📋 |
 | M7 | 1.0.0 | API review, publication | 📋 |
+| M8 | 1.1.0 | Solver framework, fields; air and water force models on the CPU | 📋 |
+| M9 | 1.2.0 | GPU foundation on pragma_rhi: kernel library, SDF, async coupling | 📋 |
+| M10 | 1.3.0 | Water surfaces: ocean, shallow water | 📋 |
+| M11 | 1.4.0 | Particle-grid media on the GPU: liquids, gas and smoke, granular | 📋 |
+| M12 | 1.5.0 | Heat: thermal, combustion, phase changes | 📋 |
+| M13 | 1.6.0 | Destruction: fracture, structural integrity, debris | 📋 |
+| M14 | 1.7.0 | Vehicles, rods, active ragdolls | 📋 |
+| M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
+| M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
 
 ---
 
@@ -104,3 +113,74 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 - [ ] API review, complete rustdoc with "Integrating into an engine", MSRV and versioning policy,
       publication
+
+---
+
+## Additional solvers (after 1.0)
+
+The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
+(DECISIONS #24–#30). Solver numbers (S1…S21) refer to its §1. Each milestone is additive (a minor
+release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches
+and a budget test (the solver stays within its budget at every quality level on the reference
+machine).
+
+## M8 — Framework, fields, air and water force models (1.1.0)
+
+- [ ] `Solver` trait, `FieldSampler`, force accumulator, body proxies; graph registration (DECISIONS #26)
+- [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28)
+- [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)
+- [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
+- [ ] S6 blast waves; S17 force fields
+- [ ] S7 hydrodynamics of bodies against a flat or analytic water surface: buoyancy, drag, slamming
+- [ ] Audio contract: `medium_at`, `Atmosphere`, wind (N7, N8)
+
+## M9 — GPU foundation (1.2.0)
+
+Prerequisite: the pragma_rhi additions of solvers.md §3.4.
+
+- [ ] `pragma_physics_gpu`: sort, scan, compaction, grids, fixed-order reductions; CPU reference of every kernel
+- [ ] World and body SDFs; body proxies uploaded once per step
+- [ ] Async dispatch/readback coupling one tick late; CPU fallback switch per solver
+- [ ] Tier B harness: same-adapter reproducibility test; null-backend golden runs
+
+## M10 — Water surfaces (1.3.0)
+
+- [ ] S8a ocean (FFT + Gerstner), CPU height query; S8b shallow water (GPU, CPU low res)
+- [ ] S7 coupled to S8a/S8b; wakes; S2 flooding fed by S8b
+- [ ] Audio N12 fluid events (entry velocity, displaced volume)
+
+## M11 — Particle-grid media (1.4.0)
+
+- [ ] Shared particle-grid core (sparse grids, P2G/G2P with fixed-point atomics)
+- [ ] S8c liquids (FLIP/APIC, PBF splashes), S5 gas and smoke, S13 granular (MPM)
+- [ ] Two-way coupling with rigid bodies through proxies and the force accumulator
+- [ ] Shared buffers with pragma.component-renderer (surface, density, particles)
+
+## M12 — Heat (1.5.0)
+
+- [ ] S9 thermal (bodies, compartments), combustion and fire spread; fire into S5 and S2
+- [ ] S10 phase changes (melt, freeze, boil) as material transitions
+
+## M13 — Destruction (1.6.0)
+
+- [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
+- [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
+- [ ] Audio N9 structural events with pieces and energy
+
+## M14 — Vehicles, rods, ragdolls (1.7.0)
+
+- [ ] S15 vehicle dynamics: tire models, suspension, drivetrain, tracked vehicles; boats (S7) and aircraft (S4)
+- [ ] S19 Cosserat rods (cables, hair); S20 muscle actuators and balance controllers
+
+## M15 — Terrain, vegetation, dense wind, particles (1.8.0)
+
+- [ ] S14 deformable terrain (tracks, craters, digging, snow)
+- [ ] S3 dense GPU wind with obstacle shadows; S19 vegetation in wind
+- [ ] S16 GPU particles and debris against the SDF
+
+## M16 — Long tail (1.9.0)
+
+- [ ] S18 orbital mechanics (f64, symplectic integrator)
+- [ ] S21 offline FEM modal analysis tool (audio N13)
+- [ ] Optional GPU rigid-body mode for massive debris (tier B)
+
