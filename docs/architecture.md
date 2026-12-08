@@ -88,7 +88,9 @@ The ~30 `rayon` calls (19 files) map onto five executor calls: `par_iter`/`par_c
  (queued, pre)   (quarantine)    (BVH update)  └─► BVH optimize (join branch, until the solver ends) ─────────┘
 ```
 
-Unchanged from the fork in content; what changes is how each stage runs:
+Unchanged from the fork in content; what changes is how each stage runs. Vehicles and characters
+add an in-step stage before the solver (tyres, driveline and controllers, substepped where needed),
+so their forces act in the same step ([vehicles.md](vehicles.md) §3, [characters.md](characters.md) §5):
 
 | Stage | Today | Target |
 |---|---|---|

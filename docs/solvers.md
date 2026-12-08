@@ -68,7 +68,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 
 | # | Solver | Model | Where |
 |---|---|---|---|
-| S15 | **Vehicle dynamics** | Tire models (brush and Pacejka '89/'96) with load and slip, suspension, drivetrain (engine torque curves, clutch, gearbox, differentials incl. limited-slip), tracked vehicles, motorcycles; boats via S7, aircraft via S4 | CPU |
+| S15 | **Vehicle dynamics** | Designed separately in [vehicles.md](vehicles.md) (DECISIONS #38–#40): suspension, engine, clutch, gearbox, differentials, tyres, brakes, assists; fidelity from arcade to simulation; vehicle track V1–V3 | CPU |
 
 ### 1.8 Effects, fields, special cases (added)
 
@@ -104,13 +104,13 @@ Shared data between solvers goes through three channels, never by direct calls:
 | Channel | What | Who writes | Who reads |
 |---|---|---|---|
 | **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity | S1, S2, S3, S5, S8, S9 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
-| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, applied at the next substep | S4, S6, S7, S8c, S13, S15, S17, S20 | the core step |
+| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, applied at the next substep | S4, S6, S7, S8c, S13, S17 (vehicles and characters apply their forces inside the step) | the core step |
 | **Body proxies** | poses, velocities, shapes and an SDF of the bodies other solvers collide with, uploaded once per step | the core step | S8, S13, S16 (GPU), S7 |
 
 Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
 
 ```
-fields (S1,S2,S3) ─► force models (S4,S6,S7,S15,S17,S20) ─► core step (rigid, soft, joints)
+fields (S1,S2,S3) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; vehicles S15 and characters S20 as in-step stages)
      ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
      ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
 ```
@@ -210,7 +210,7 @@ L1  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
     pragma_physics_destruct   S11 fracture, S12 structural integrity
-    pragma_physics_vehicles   S15 vehicle dynamics
+    pragma_physics_vehicles   S15 vehicle dynamics (vehicles.md)
     pragma_physics_fx         S16 particles, S19 vegetation
     pragma_physics_fields     S17 force fields, S18 orbital
 L0½ pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF

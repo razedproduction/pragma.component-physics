@@ -22,9 +22,12 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | M11 | 1.4.0 | Particle-grid media on the GPU: liquids, gas and smoke, granular | 📋 |
 | M12 | 1.5.0 | Heat: thermal, combustion, phase changes | 📋 |
 | M13 | 1.6.0 | Destruction: fracture, structural integrity, debris | 📋 |
-| M14 | 1.7.0 | Vehicles, rods | 📋 |
+| M14 | 1.7.0 | Rods, cables, hair | 📋 |
 | M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
 | M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
+| V1 | veh 0.1 | Vehicles: chassis, wheel contact, suspension, semi-arcade tyres, engine curve, auto gearbox, open/locked diffs, assists, arcade preset | 📋 |
+| V2 | veh 0.2 | Vehicles: sim-lite and simulation (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
+| V3 | veh 1.0 | Vehicles: suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
 | C1 | char 0.1 | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
 | C2 | char 0.2 | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
 | C3 | char 1.0 | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
@@ -180,10 +183,10 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
 - [ ] Audio N9 structural events with pieces and energy
 
-## M14 — Vehicles, rods (1.7.0)
+## M14 — Rods, cables, hair (1.7.0)
 
-- [ ] S15 vehicle dynamics: tire models, suspension, drivetrain, tracked vehicles; boats (S7) and aircraft (S4)
-- [ ] S19 Cosserat rods (cables, hair). Active ragdolls moved to the character track (C1–C3)
+- [ ] S19 Cosserat rods (cables, hair). Active ragdolls moved to the character track (C1–C3), vehicles
+      to the vehicle track (V1–V3)
 
 ## M15 — Terrain, vegetation, dense wind, particles (1.8.0)
 
@@ -196,6 +199,41 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S18 orbital mechanics (f64, symplectic integrator)
 - [ ] S21 offline FEM modal analysis tool (audio N13)
 - [ ] Optional GPU rigid-body mode for massive debris (tier B)
+
+---
+
+## Vehicle track (after 1.0, parallel to M8–M16)
+
+Design: [vehicles.md](vehicles.md) (DECISIONS #38–#40). Fidelity per vehicle and per subsystem;
+Semi-arcade is the default preset. Prerequisites in the core: batch queries (M4), multibody joints
+with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before the solver.
+
+## V1 — Semi-arcade and arcade (veh 0.1)
+
+- [ ] `pragma_physics_vehicles`; `VehicleProfile` with validation; in-step stage with substeps
+- [ ] Wheel contact (ray, sphere/cylinder casts in batches); spring-damper suspension, bump stops, anti-roll bars
+- [ ] Slip-based tyres with friction ellipse and load sensitivity; surfaces per `MaterialId`
+- [ ] Engine torque curve, rev limiter, engine braking; automatic gearbox; open/locked/simple LSD diffs; brakes with bias, handbrake
+- [ ] Implicit driveline solve
+- [ ] Assists (§2) and the Arcade / Semi-arcade presets
+- [ ] Reference scenes and metrics (acceleration, top speed, braking, skid pad, lane change, jump); bench: 200 vehicles ≤ 1 ms; fault injection
+
+## V2 — Sim-lite and simulation (veh 0.2)
+
+- [ ] Brush model with relaxation, Magic Formula with combined slip; camber thrust; self-aligning torque, force feedback
+- [ ] Engine inertia, losses, idle, stall, turbo; clutch with slip, torque converter, manual/sequential/automatic/DCT
+- [ ] Clutch-pack LSD, viscous, Torsen, centre diffs, AWD; ABS/TCS/ESC as controllers
+- [ ] Kinematic suspension geometry (camber/toe curves, roll centres)
+- [ ] Motorcycles and bicycles (balance assist), trailers; telemetry; audio outputs (engine, tyres, suspension)
+
+## V3 — Full range (veh 1.0)
+
+- [ ] Suspension linkages as multibodies (double wishbone, MacPherson, multi-link, solid axle)
+- [ ] Tracked vehicles, off-road (low range, winches), rail
+- [ ] Boats (S7) and aircraft/helicopters (S4) on the same engine and driveline
+- [ ] Damage (breakable wheels/suspension, alignment), LOD down to kinematic paths
+- [ ] Handling-target tuning tool, test-track example; 2D vehicles
+- [ ] Tyre pressure, temperature, wear (optional)
 
 ---
 
