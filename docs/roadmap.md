@@ -6,6 +6,10 @@ change results, and every later milestone is checked against it.
 
 Legend: ✅ done · 🚧 in progress · 📋 planned
 
+Versions are lockstep for the whole workspace (DECISIONS #4). The vehicle (V) and character (C)
+tracks run in parallel with M8–M16 and have no versions of their own: each track milestone ships in
+the next workspace minor release after it is done.
+
 | Milestone | Version | Essence | Status |
 |---|---|---|---|
 | M0 | 0.0.1 | Foundation and baseline: scope cut, toolchain, lints ratchet, golden hashes, benches | 🚧 design |
@@ -25,13 +29,13 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | M14 | 1.7.0 | Rods, cables, hair | 📋 |
 | M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
 | M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
-| V1 | veh 0.1 | Vehicles: chassis, wheel contact, suspension, semi-arcade tyres, engine curve, auto gearbox, open/locked diffs, assists, arcade preset | 📋 |
-| V2 | veh 0.2 | Vehicles: flexible-ring deformable tyres, sim-lite and simulation (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
-| V3 | veh 1.0 | Vehicles: full soft-body tyres, suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
-| V4 | veh 1.1 | Vehicles: simulator-grade components (tyre fitting, track surface, aero maps, chassis flex, thermal, fuel, 1 kHz loop, telemetry export) | 📋 |
-| C1 | char 0.1 | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
-| C2 | char 0.2 | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
-| C3 | char 1.0 | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
+| V1 | track | Vehicles: chassis, wheel contact, suspension, semi-arcade tyres, engine curve, auto gearbox, open/locked diffs, assists, Arcade/Semi-arcade templates | 📋 |
+| V2 | track | Vehicles: flexible-ring deformable tyres, richer models (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
+| V3 | track | Vehicles: full soft-body tyres, suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
+| V4 | track | Vehicles: simulator-grade components (tyre fitting, track surface, aero maps, chassis flex, thermal, fuel, 1 kHz loop, telemetry export) | 📋 |
+| C1 | track | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
+| C2 | track | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
+| C3 | track | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
 
 ---
 
@@ -53,6 +57,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
       number M1 has to bring to zero
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
       numbers M1 and M6 compare against; bench gate in CI
+- [ ] Cost of `libm` transcendentals (determinism by default) measured; `native-math` class decided (audit F17)
 - [ ] CI: Windows + Linux, fmt, clippy (ratchet), test, doc, MSRV, deny, audit, golden hashes
 
 **Done when:** the repository builds only the pragma crates, CI is green, and the golden hashes
@@ -93,6 +98,8 @@ warm step; no bench slower than the M0 baseline beyond the gate.
       `PhysicsFrame` resources; fixed step with accumulator and interpolation (architecture §3.3, §4)
 - [ ] `PhysicsFrame` events with the fields of audio's contract (architecture §5); `ActiveEvents`
       flags; callback adapter for one release
+- [ ] World sync modes `Strict` / `SameMachine` / `Local`; commands stamped with the step index, no
+      dropped time in `Strict` (DECISIONS #46, #47); per-step state hash in `PhysicsFrame`
 - [ ] `MaterialId` and the optional material-pair table (DECISIONS #15)
 - [ ] Hooks documented as pure, per-pair context (audit F10)
 - [ ] **Slice:** an example (L3) — pragma.core pool + frame graph + physics + a stub of audio's
@@ -100,7 +107,7 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 
 ## M4 — Queries (0.4.0)
 
-- [ ] Batch rays (`RayBatch`/`HitBatch`, ≤ 64, deterministic ties)
+- [ ] Batch rays (`RayBatch`/`HitBatch`, ≤ 64, deterministic ties); batch shape casts with exclusion sets (DECISIONS #48)
 - [ ] `PhysicsSnapshot` (`Send + Sync + 'static`), `geometry_version`
 - [ ] `ACOUSTIC` filter flags
 - [ ] Benches: batch vs single rays over the scene suite (audit P8)
@@ -141,7 +148,8 @@ machine) and a fault-injection run (DECISIONS #36).
 
 ## M8 — Framework, fields, air and water force models (1.1.0)
 
-- [ ] `Solver` trait, `FieldSampler`, force accumulator, body proxies; graph registration (DECISIONS #26)
+- [ ] `pragma_physics_framework` (L1): `Solver` trait, `FieldSampler`, force accumulator, body proxies, `StepStage`;
+      graph registration (DECISIONS #26, #44, #45)
 - [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28); levels in tier A
       worlds from work counts, not wall time (#37); solver isolation on faults (#36)
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)
@@ -209,7 +217,7 @@ Design: [vehicles.md](vehicles.md) (DECISIONS #38–#43). A vehicle is composed 
 optional components with interchangeable models; presets are optional, editable templates. Prerequisites in the core: batch queries (M4), multibody joints
 with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before the solver.
 
-## V1 — Semi-arcade and arcade (veh 0.1)
+## V1 — Semi-arcade and arcade
 
 - [ ] `pragma_physics_vehicles`; component model with model traits, driveline graph assembled and validated from the
       present components, run-time swaps; `VehicleProfile` and editable `VehiclePreset` assets with validation;
@@ -221,7 +229,7 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] Assists (§2) as components; built-in Arcade and Semi-arcade templates
 - [ ] Reference scenes and metrics (acceleration, top speed, braking, skid pad, lane change, jump); bench: 200 vehicles ≤ 1 ms; fault injection
 
-## V2 — Sim-lite and simulation (veh 0.2)
+## V2 — Sim-lite and simulation
 
 - [ ] Brush model with relaxation, Magic Formula with combined slip; camber thrust; self-aligning torque, force feedback
 - [ ] Engine inertia, losses, idle, stall, turbo; clutch with slip, torque converter, manual/sequential/automatic/DCT
@@ -230,7 +238,7 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] Tyre pressure as a state at every level; **Visual** tyre deformation; **flexible-ring** deformable tyres (punctures, run-flat, obstacles)
 - [ ] Motorcycles and bicycles (balance assist), trailers; telemetry; audio outputs (engine, tyres, suspension)
 
-## V3 — Full range (veh 1.0)
+## V3 — Full range
 
 - [ ] Suspension linkages as multibodies (double wishbone, MacPherson, multi-link, solid axle)
 - [ ] Tracked vehicles, off-road (low range, winches), rail
@@ -241,7 +249,7 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] **Full soft-body tyres** (bursts, rolling off the rim); core prerequisites: gas-pressure law with leak for closed soft
       bodies, soft-body solve in a moving frame, attachments to fast-rotating bodies
 
-## V4 — Simulator-grade components (veh 1.1)
+## V4 — Simulator-grade components
 
 - [ ] Tyre data fitting tool (Magic Formula, flexible ring)
 - [ ] Track surface data: bumps along the track, grip areas, rubber, wetness, temperature
@@ -261,7 +269,7 @@ Prerequisites in the core (M1–M7): motor gains and torque limits changeable ev
 cost; soft swing-twist limits; breakable joints with events; per-link contact events; shape casts
 with per-character filters.
 
-## C1 — Body, muscles, balance (char 0.1)
+## C1 — Body, muscles, balance
 
 - [ ] `pragma_physics_character` crate; `CharacterProfile` (links, masses, limits, strength); humanoid profile
 - [ ] Muscles: implicit PD motors, per-region tone; sensing (COM, support polygon, capture point, contacts, ground probes)
@@ -272,14 +280,14 @@ with per-character filters.
 - [ ] Scenario specs CHR-PUSH, CHR-EDGE, CHR-IMPAIR, CHR-TRACK; metric extractor; first capture round, `TOL-*` set
 - [ ] Bench: 50 active characters, budget 2 ms per step
 
-## C2 — Falling and hands (char 0.2)
+## C2 — Falling and hands
 
 - [ ] Ballistic prediction; catch fall, smart/high fall, roll on landing, curl on stairs and slopes
 - [ ] Brace, flinch, shot and melee reactions by body part; vehicle impacts
 - [ ] Grab (IK reach, breakable grip), hang, pull up, let go
 - [ ] CHR-SHOT, CHR-FALL, CHR-STAIRS, CHR-VEHICLE, CHR-GRAB captured and passing
 
-## C3 — Full set (char 1.0)
+## C3 — Full set
 
 - [ ] Writhe, electrocution, protect head, hold wound; procedural patterns
 - [ ] Get-up selection and blend back to animation

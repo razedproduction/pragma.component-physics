@@ -155,7 +155,8 @@ mild steering assist, auto gearbox), **Sim-lite** (ABS/TCS as the car has them),
   for simulation), with the chassis state frozen for the substeps and the resulting forces applied
   in the same step. Tyre forces one tick late would oscillate at high speed, so vehicles are a stage
   of the step, not a field solver coupled through the force accumulator one tick late (solvers.md §2).
-- **Wheel contact** queries use the batch queries of M4 (all wheels of all vehicles in one batch).
+- **Wheel contact** queries use the batch rays and batch shape casts of M4 (DECISIONS #48), all
+  wheels of all vehicles in batches, each excluding its own vehicle's colliders.
 - **Surfaces**: tyre parameters per `MaterialId` pair (asphalt, gravel, sand, mud, grass, snow, ice,
   wet). Deformable ground comes from S14 (ruts, sinking), water depth from S7/S8.
 
@@ -193,7 +194,7 @@ mild steering assist, auto gearbox), **Sim-lite** (ABS/TCS as the car has them),
   executor.
 - **LOD**: the player's and nearby vehicles with their chosen components; distant AI vehicles swap
   to simpler models (an editable LOD template per vehicle), then to kinematic movement along a path;
-  swaps keep momentum. In tier A worlds
+  swaps keep momentum. In `Strict` and `SameMachine` worlds
   the distances come from replicated points of interest (DECISIONS #37).
 - **Determinism tier A**: inputs are commands; every built-in model is deterministic, so network prediction
   and rollback of vehicles work.
@@ -224,8 +225,9 @@ feature until V1 replaces it (audit §4).
 
 ## 9. Crate
 
-`pragma_physics_vehicles` at L1 (DECISIONS #26): depends on the core; optional features `aero` (S4),
-`water` (S7/S8), `terrain` (S14). 3D first; a 2D version for side-view games (wheels, suspension,
+`pragma_physics_vehicles` at L2 (DECISIONS #44): depends on the core and the framework (`StepStage`,
+fields). Aero (S4), water (S7/S8) and terrain (S14) act through fields and the framework, never as
+crate dependencies; the vehicle components that use them are inert when those solvers are absent. 3D first; a 2D version for side-view games (wheels, suspension,
 engine and gearbox on a planar body) later (DECISIONS #30).
 
 ## 10. Sources (public)

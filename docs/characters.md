@@ -160,9 +160,9 @@ Per character, per step, from the engine (no queries into gameplay):
   fully active characters within 2 ms per 60 Hz step** on one worker of the reference machine,
   behaviours in parallel across characters through the executor. To be confirmed by the C1 bench.
 - **LOD:** full active ragdoll near the camera; passive ragdoll (muscles on a fixed relaxed pose)
-  further; animation only far away or off-screen; a character that has settled sleeps. In tier A
-  worlds the distances are measured from points of interest set by the game and replicated, not
-  from each peer's camera (DECISIONS #37).
+  further; animation only far away or off-screen; a character that has settled sleeps. In `Strict` and
+  `SameMachine` worlds the distances are measured from points of interest set by the game and
+  replicated, not from each peer's camera (DECISIONS #37, #46).
 - **Determinism tier A** (DECISIONS #25): behaviours are deterministic functions of the sensors;
   noise comes from a seeded per-character generator; so a replay or a network rollback reproduces
   every stumble.
@@ -176,8 +176,10 @@ Per character, per step, from the engine (no queries into gameplay):
 
 ## 8. Crate and dependencies
 
-`pragma_physics_character` at L1 (DECISIONS #26): depends on the core engine (multibodies, motors,
-queries, events) only; no GPU. 3D first; a 2D version (side-scrollers) with the same behaviours on a
+`pragma_physics_character` at L2 (DECISIONS #44): depends on the core engine (multibodies, motors,
+queries, events) and the framework (`StepStage`, fields for water, fire, blasts, wind); no GPU. Not
+to be confused with the kinematic character controller of the core (`control` feature), which moves
+a capsule through the level for gameplay; this crate simulates the body. 3D first; a 2D version (side-scrollers) with the same behaviours on a
 planar body later (DECISIONS #30).
 
 Core features it needs, added in M1–M7 where they are missing: per-joint motor gains and max torque

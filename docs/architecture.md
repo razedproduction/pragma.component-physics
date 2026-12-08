@@ -20,12 +20,15 @@ Physics owns no threads (DECISIONS #5). The engine creates the `pragma_core::Thr
 runs its step as tasks of that pool, inside the frame graph. Audio, AI and the renderer read the
 physics world and its per-step events through graph resources, after the step, never during it.
 
-## 2. Workspace and layers (DECISIONS #4)
+## 2. Workspace and layers (DECISIONS #4, #44)
 
 ```
-L3  physics_scenes        headless scene runner, golden hashes, benches     (publish = false)
-L2  pragma_physics        facade: re-exports engine, graph glue, pragma_core, pragma_math; prelude
-L1  pragma_physics_graph  FrameGraph tasks, PhysicsWorld / PhysicsFrame resources, fixed step
+L5  physics_scenes, benches, tools                headless runner, golden hashes   (publish = false)
+L4  pragma_physics        facade: re-exports, features per family, pragma_core, pragma_math; prelude
+L3  pragma_physics_graph  FrameGraph tasks, PhysicsWorld / PhysicsFrame resources, fixed step
+L2  solver crates, pragma_physics_vehicles, pragma_physics_character     (solvers.md §6)
+L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage
+    pragma_physics_gpu        kernels on pragma_rhi
 L0  pragma_physics3d      engine, dim3 + f32      ┐
     pragma_physics2d      engine, dim2 + f32      ├ one source: src/, built per dimension/precision
     pragma_physics3d_f64  engine, dim3 + f64      │
@@ -41,7 +44,7 @@ Features of the engine crates:
 |---|---|---|
 | `std` | ✅ | std (the pool executor needs it); without it: `alloc` + the serial executor |
 | `parallel` | ✅ | the `pragma_core` executor (otherwise only `Serial`) |
-| `control` | ✅ | character controller, ray-cast vehicle |
+| `control` | ✅ | kinematic character controller; ray-cast vehicle until V1 moves it to `pragma_physics_vehicles` (vehicles.md §8) |
 | `soft-bodies` | — | soft bodies, plasticity, tearing, clusters |
 | `fem` | — | experimental FEM solver (implies `soft-bodies`) |
 | `serde` | — | snapshots and replays |
@@ -89,7 +92,7 @@ The ~30 `rayon` calls (19 files) map onto five executor calls: `par_iter`/`par_c
 ```
 
 Unchanged from the fork in content; what changes is how each stage runs. Vehicles and characters
-add an in-step stage before the solver (tyres, driveline and controllers, substepped where needed),
+add an in-step stage (`StepStage`, DECISIONS #45) before the solver (tyres, driveline and controllers, substepped where needed),
 so their forces act in the same step ([vehicles.md](vehicles.md) §3, [characters.md](characters.md) §5):
 
 | Stage | Today | Target |
@@ -108,8 +111,10 @@ counting allocator test asserts zero allocations in a warm step of a steady scen
 ### 3.3 Fixed step and interpolation (`pragma_physics_graph`)
 
 The game tick and the physics step are decoupled: `physics.step` keeps an accumulator and runs
-`n = floor(acc / dt)` steps (bounded by `max_steps_per_tick`, the rest is dropped with a counter
-in `PhysicsFrame`). After the last step it keeps the previous and current poses of bodies flagged
+`n = floor(acc / dt)` steps (bounded by `max_steps_per_tick`; in `SameMachine` and `Local` worlds
+the rest is dropped with a counter in `PhysicsFrame`). In `Strict` worlds (DECISIONS #46, #47)
+nothing is dropped: the step index is the clock, every command carries the step it applies to, and
+catching up or slowing down is the network layer's decision. After the last step it keeps the previous and current poses of bodies flagged
 `INTERPOLATE`, so rendering and audio interpolate with `alpha = acc / dt` (`Isometry3::interpolate`
 from pragma_math).
 
@@ -144,6 +149,10 @@ pub struct PhysicsFrame {
     pub geometry_version: u64,              // bumps on static geometry changes (audio N10)
     pub bodies: Vec<BodyState>,             // INTERPOLATE / tracked bodies: prev + current pose, velocities
     pub quarantined: Vec<QuarantineEntry>,  // non-finite state neutralized this tick
+    pub health: PhysicsHealth,              // faults, recoveries, desync_risk (fault-tolerance.md §5)
+    pub capabilities: PhysicsCapabilities,  // active solvers and levels (solvers.md §5)
+    pub state_hash: u64,                    // per-step hash: golden tests, network desync detection
+    // + per-crate sections when enabled: vehicle telemetry/events, character events
 }
 
 pub struct ContactEvent {
@@ -177,6 +186,8 @@ of workers. The old `EventHandler` trait survives one release as an adapter that
 - **Snapshots:** `PhysicsWorld::snapshot() -> PhysicsSnapshot` — `Arc`-shared static BVH and
   shapes (rebuilt only when `geometry_version` changes) plus the dynamic colliders' poses and
   AABBs copied into a small BVH. `PhysicsSnapshot: Send + Sync + 'static`, same query API.
+- **Batch shape casts** (DECISIONS #48): spheres, capsules, cylinders, ≤ 64 per batch, with an
+  exclusion set for the caster's own colliders (wheels, character probes).
 - **Filter flags:** `ACOUSTIC` (and `ACOUSTIC_PARTIAL` for thin shapes) on colliders; a query
   filter selects them (audio N3).
 
