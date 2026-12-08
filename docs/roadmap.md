@@ -28,6 +28,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | V1 | veh 0.1 | Vehicles: chassis, wheel contact, suspension, semi-arcade tyres, engine curve, auto gearbox, open/locked diffs, assists, arcade preset | 📋 |
 | V2 | veh 0.2 | Vehicles: flexible-ring deformable tyres, sim-lite and simulation (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
 | V3 | veh 1.0 | Vehicles: full soft-body tyres, suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
+| V4 | veh 1.1 | Vehicles: simulator-grade components (tyre fitting, track surface, aero maps, chassis flex, thermal, fuel, 1 kHz loop, telemetry export) | 📋 |
 | C1 | char 0.1 | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
 | C2 | char 0.2 | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
 | C3 | char 1.0 | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
@@ -204,18 +205,20 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## Vehicle track (after 1.0, parallel to M8–M16)
 
-Design: [vehicles.md](vehicles.md) (DECISIONS #38–#41). Fidelity per vehicle and per subsystem;
-Semi-arcade is the default preset. Prerequisites in the core: batch queries (M4), multibody joints
+Design: [vehicles.md](vehicles.md) (DECISIONS #38–#43). A vehicle is composed per entity from
+optional components with interchangeable models; presets are optional, editable templates. Prerequisites in the core: batch queries (M4), multibody joints
 with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before the solver.
 
 ## V1 — Semi-arcade and arcade (veh 0.1)
 
-- [ ] `pragma_physics_vehicles`; `VehicleProfile` with validation; in-step stage with substeps
+- [ ] `pragma_physics_vehicles`; component model with model traits, driveline graph assembled and validated from the
+      present components, run-time swaps; `VehicleProfile` and editable `VehiclePreset` assets with validation;
+      in-step stage with substeps; `DynamicRayCastVehicleController` moved in as the simplest models
 - [ ] Wheel contact (ray, sphere/cylinder casts in batches); spring-damper suspension, bump stops, anti-roll bars
 - [ ] Slip-based tyres with friction ellipse and load sensitivity; surfaces per `MaterialId`
 - [ ] Engine torque curve, rev limiter, engine braking; automatic gearbox; open/locked/simple LSD diffs; brakes with bias, handbrake
 - [ ] Implicit driveline solve
-- [ ] Assists (§2) and the Arcade / Semi-arcade presets
+- [ ] Assists (§2) as components; built-in Arcade and Semi-arcade templates
 - [ ] Reference scenes and metrics (acceleration, top speed, braking, skid pad, lane change, jump); bench: 200 vehicles ≤ 1 ms; fault injection
 
 ## V2 — Sim-lite and simulation (veh 0.2)
@@ -237,6 +240,14 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] Tyre temperature and wear (optional)
 - [ ] **Full soft-body tyres** (bursts, rolling off the rim); core prerequisites: gas-pressure law with leak for closed soft
       bodies, soft-body solve in a moving frame, attachments to fast-rotating bodies
+
+## V4 — Simulator-grade components (veh 1.1)
+
+- [ ] Tyre data fitting tool (Magic Formula, flexible ring)
+- [ ] Track surface data: bumps along the track, grip areas, rubber, wetness, temperature
+- [ ] Aero maps (ride height, pitch, roll, yaw), wake through S3
+- [ ] Chassis flex; thermal models (engine, brakes, tyres); fuel mass
+- [ ] 360–1000 Hz loop for tyres, driveline, steering; force feedback at that rate; telemetry export
 
 ---
 

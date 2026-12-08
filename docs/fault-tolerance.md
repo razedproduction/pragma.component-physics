@@ -127,8 +127,11 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 
 ## 4. Checkpoints, command log, crash notes
 
-- **Checkpoint**: a serialized, versioned world state (canonical sets only; derived structures are
-  rebuilt on load, §3.3). Cheap enough to take every N seconds in the background from a
+- **Checkpoint**: a serialized, versioned world state. The fork already serializes `PhysicsWorld`
+  (feature `serde-serialize`), and `tests/snapshot_roundtrip.rs` (2D and 3D) proves that a restored
+  world continues **byte-identically**. What is added: a version and a checksum in the format,
+  rejection of a corrupted or incompatible checkpoint with an error, and an option to store only the
+  canonical sets and rebuild the derived structures on load (§3.3). Cheap enough to take every N seconds in the background from a
   `PhysicsSnapshot` (DECISIONS #10).
 - **Command log**: the applied `PhysicsCommands` per tick. Checkpoint + log = exact replay (FT8):
   used for crash recovery, network resync and bug reproduction.

@@ -2,22 +2,42 @@
 
 Status: **design**. Implementation is the vehicle track V1–V3, after the core rework (M7) and in
 parallel with the solver milestones ([roadmap](roadmap.md)). Decisions:
-[DECISIONS.md](../DECISIONS.md) #38–#41. This document supersedes S15 of [solvers.md](solvers.md).
+[DECISIONS.md](../DECISIONS.md) #38–#43. This document supersedes S15 of [solvers.md](solvers.md).
 
 ## 0. Goal
 
 The owner's request (2026-12-08): vehicles must **plausibly simulate** the suspension, the engine,
 the wheels and the transmission with its components, **but with a choice**: most developers want
-pleasant **semi-arcade** handling, not a simulator. So one vehicle system with selectable
-**fidelity** per vehicle and per subsystem, from arcade to simulation, on the same API, the same
-assets and the same audio and gameplay outputs.
+pleasant **semi-arcade** handling, not a simulator. And the choice is made **per vehicle entity,
+point by point** (owner): the developer picks which components the vehicle has and which model each
+of them uses; presets are optional and editable. One vehicle system covers everything from an
+arcade kart to a full driving simulator, on the same API and the same audio and gameplay outputs.
 
-## 1. Fidelity levels (DECISIONS #38)
+## 1. Composition: the vehicle is what its entity contains (DECISIONS #42)
 
-Four presets. Each subsystem can be set separately (for example simulation engine and gearbox
-for engine sound and gear changes, semi-arcade tyres for easy driving).
+A vehicle is an entity with **components** (through the ECS bridge, DECISIONS #6, or the plain
+Rust API). Every component is **optional** except the chassis, and every component has
+**interchangeable models**. The developer adds only what the game needs and pays only for that:
 
-| Subsystem | **Arcade** | **Semi-arcade** (default) | **Sim-lite** | **Simulation** |
+- no `Engine` → the throttle is a torque (or a target speed) at the driven wheels;
+- no `Gearbox` → a fixed ratio; no `Clutch` → an ideal coupling; no `Differential` → a fixed split;
+- `Wheel`s can each have their own contact, suspension and tyre models (e.g. a simulated front axle
+  for steering feel, simple rear wheels on a trailer);
+- assists (§2) are components too, each added and tuned on its own;
+- the driveline is **assembled from whatever components are present** into one graph (engine →
+  clutch → gearbox → transfer case → differentials → wheels, any topology: AWD, twin motors, one
+  motor per wheel, tracks), validated when built (a manual gearbox without a clutch gets an
+  automatic clutch or is rejected with the reason);
+- models are **traits** (`TyreModel`, `SuspensionModel`, `EngineModel`, `DifferentialModel`, …):
+  the built-in ones below, or the game's own; a custom model gets the same inputs and must return
+  the same outputs, so the rest of the vehicle does not change;
+- components and models can be **swapped at run time** without re-creating the vehicle (LOD,
+  damage, an upgrade bought in a garage); the state carries over (speeds, temperatures, pressures).
+
+Built-in models per component, from the simplest to the richest (any column can be combined with
+any other in another row):
+
+| Component | Simplest | | | Richest |
 |---|---|---|---|---|
 | Wheel contact | one ray per wheel | sphere/cylinder cast per wheel | cylinder cast + several contact samples on rough ground | the same, plus a full wheel collider for kerbs, rocks and side impacts |
 | Suspension | spring + damper along a fixed axis | spring + damper with progressive rate, bump stops, anti-roll bars | kinematic geometry: camber/toe change with travel (curves), roll centres | linkage geometry as joints (double wishbone, MacPherson, multi-link, solid axle, de Dion), bushings as compliant joints |
@@ -40,16 +60,16 @@ subsystem:
 
 | Option | Model | Cost (per tyre per 60 Hz step, target) | Use |
 |---|---|---|---|
-| **Visual** (any preset) | no physics: the deflection, contact patch and pressure of the active tyre model drive the render mesh (sidewall bulge, flattening, flat tyre look) | ~0 | every game that wants tyres to *look* soft |
-| **Flexible ring** (sim-lite, simulation) | a reduced model in the vehicles crate: the belt as a ring of 32–96 nodes with bending, radial and tangential sidewall stiffness and damping, lateral belt deflection, inflation pressure; the tread as brush elements on the contact nodes, so grip keeps the slip-based/Magic Formula behaviour while the patch shape and pressure distribution come from the deformation | ~5–15 µs | obstacles, kerbs, potholes, low and changing pressure, run-flat, rough off-road |
-| **Full soft body** (simulation, hero vehicles) | the tyre is a **soft body of the core** (DECISIONS #22): a volumetric or shell mesh with tread and sidewall materials, bead particles attached to the rim body, the enclosed air as a gas-pressure law, contacts through the soft-contact path, tearing for punctures and bursts, plasticity for a damaged carcass | ~100–300 µs, to be measured | close-up and hero vehicles, monster trucks, low-pressure off-road, cinematics, destruction |
+| **Visual** (any vehicle) | no physics: the deflection, contact patch and pressure of the active tyre model drive the render mesh (sidewall bulge, flattening, flat tyre look) | ~0 | every game that wants tyres to *look* soft |
+| **Flexible ring** | a reduced model in the vehicles crate: the belt as a ring of 32–96 nodes with bending, radial and tangential sidewall stiffness and damping, lateral belt deflection, inflation pressure; the tread as brush elements on the contact nodes, so grip keeps the slip-based/Magic Formula behaviour while the patch shape and pressure distribution come from the deformation | ~5–15 µs | obstacles, kerbs, potholes, low and changing pressure, run-flat, rough off-road |
+| **Full soft body** (hero vehicles) | the tyre is a **soft body of the core** (DECISIONS #22): a volumetric or shell mesh with tread and sidewall materials, bead particles attached to the rim body, the enclosed air as a gas-pressure law, contacts through the soft-contact path, tearing for punctures and bursts, plasticity for a damaged carcass | ~100–300 µs, to be measured | close-up and hero vehicles, monster trucks, low-pressure off-road, cinematics, destruction |
 
 Design points:
 
 - **Co-rotating frame.** A tyre spins at up to ~2 000 rpm; the deformable state is solved in the
   rim's rotating frame with centrifugal and Coriolis terms, so the solver sees small relative
   velocities instead of fast particles, and stays stable at the tyre substep rate.
-- **Air.** Inflation pressure is a state of every tyre at every level (it changes stiffness, rolling
+- **Air.** Inflation pressure is a state of every tyre with every tyre model (it changes stiffness, rolling
   radius and grip); with deformable tyres it follows the enclosed volume (gas law), and a puncture
   is a leak rate. A burst is a tear of the full soft body or an instant pressure loss of the ring.
 - **Same outputs.** Hub force and torque, slip, load and telemetry are the same as for rigid
@@ -61,9 +81,35 @@ Design points:
   closed soft bodies (today: a volume-preservation constraint), soft-body solve in a moving frame,
   attachments to a fast-rotating rigid body. Planned before V3.
 
-Levels are data: a `VehicleProfile` asset holds the vehicle's description at the highest level the
-author filled in; lower presets ignore the extra data (a simulation profile drives fine in
-semi-arcade). A vehicle can change level at run time without being re-created (LOD, §6).
+### 1.2 Presets: optional and editable (DECISIONS #42)
+
+A **preset** is only a template that fills in components and models; nothing requires one.
+
+- Built-in templates as starting points: **Arcade**, **Semi-arcade**, **Sim-lite**, **Simulation**
+  (the four columns above, with matching assist sets).
+- Every preset is an **editable asset** (`VehiclePreset`): the developer changes any component, model,
+  parameter or assist, saves it under their own name, and makes their own presets (a studio's "house
+  handling"). A preset can inherit from another and override single entries.
+- Applying a preset to an entity copies its components; after that the entity is edited directly,
+  per vehicle, like any other.
+- The vehicle description (`VehicleProfile`: geometry, masses, curves, ratios, tyre data) is
+  separate from the preset (which models to use): the same car can be driven with any preset, and
+  data needed only by richer models is ignored by simpler ones.
+
+### 1.3 Simulator-grade components (optional)
+
+For full driving simulators, added as components like everything else (V4):
+
+| Component | What it adds |
+|---|---|
+| Tyre data fitting | a tool that fits Magic Formula / flexible-ring parameters to measured tyre test data |
+| Track surface | surface as data: scanned bumps (height map along the track), grip per area, rubber build-up on the racing line, wetness and drying, asphalt temperature |
+| Aero maps | downforce, drag and balance as maps of ride height, pitch, roll and yaw; wake of the car ahead (slipstream and dirty air) through the wind field (S3) |
+| Chassis flex | torsional stiffness of the body as a compliant joint between front and rear halves |
+| Thermal | engine coolant and oil, brake disc and pad, tyre carcass and surface temperatures with their effects (fade, grip window, overheating) |
+| Fuel and mass | fuel load and consumption moving the mass and centre of mass |
+| High-rate loop | tyres, driveline and steering at 360–1000 Hz for direct-drive wheels; force feedback output at that rate |
+| Telemetry export | channels at full rate to standard formats (CSV and common data-logger formats) |
 
 ## 2. Assists: the "feel" layer, separate from physics (DECISIONS #39)
 
@@ -81,9 +127,10 @@ or turned off, and is reported in telemetry:
 - **Arcade extras:** extra downforce at speed, boost/nitro as an engine torque multiplier, a
   collision softener for vehicle–vehicle impacts.
 
-Presets set both a fidelity level and an assist set: **Arcade** (everything on, strong),
-**Semi-arcade** (default: stability, ABS, TCS, mild steering assist, auto gearbox), **Sim-lite**
-(ABS/TCS as the car has them), **Simulation** (only the real car's systems).
+Assists are components: each vehicle has exactly the ones added to it. The built-in templates
+(§1.2) carry typical sets: **Arcade** (everything on, strong), **Semi-arcade** (stability, ABS, TCS,
+mild steering assist, auto gearbox), **Sim-lite** (ABS/TCS as the car has them), **Simulation**
+(only the real car's systems); all editable.
 
 ## 3. Structure
 
@@ -133,7 +180,7 @@ Presets set both a fidelity level and an assist set: **Arcade** (everything on, 
 - **Audio contract**: engine rpm and load, turbo, gear shifts, tyre slip and skid per wheel with the
   surface, suspension bottoming, impacts, so audio's engine and tyre models get their inputs from
   physics (same style as the contact events, architecture §5).
-- **Force feedback**: steering torque from self-aligning torque and the rack (sim-lite and up).
+- **Force feedback**: steering torque from self-aligning torque and the rack (with a steering model that has them).
 - **Events**: gear change, stall, wheel lift-off and landing, rollover, part broken, collision.
 - **Characters**: crash impulses for occupants; ejection hands the occupant to the ragdoll
   (characters.md C2).
@@ -144,10 +191,11 @@ Presets set both a fidelity level and an assist set: **Arcade** (everything on, 
   the V1 bench): arcade ≤ 2 µs, semi-arcade ≤ 5 µs, simulation ≤ 50 µs with substeps. 200
   semi-arcade AI vehicles within 1 ms; vehicles are independent and run in parallel through the
   executor.
-- **LOD**: the player's and nearby vehicles at their chosen level; distant AI vehicles drop to
-  arcade, then to kinematic movement along a path; level changes keep momentum. In tier A worlds
+- **LOD**: the player's and nearby vehicles with their chosen components; distant AI vehicles swap
+  to simpler models (an editable LOD template per vehicle), then to kinematic movement along a path;
+  swaps keep momentum. In tier A worlds
   the distances come from replicated points of interest (DECISIONS #37).
-- **Determinism tier A**: inputs are commands; all levels are deterministic, so network prediction
+- **Determinism tier A**: inputs are commands; every built-in model is deterministic, so network prediction
   and rollback of vehicles work.
 - **Fault tolerance** (DECISIONS #36): wheel spin and driveline speeds are bounded; a driveline that
   diverges is reset to rolling with the chassis; a broken vehicle is isolated, the world continues.
@@ -162,16 +210,25 @@ Presets set both a fidelity level and an assist set: **Arcade** (everything on, 
   on the test tracks below, so semi-arcade cars can be tuned by feel numbers, not by coefficients.
 - Example app on the pragma engine (L3, not in the crate): test tracks (skid pad, slalom, braking
   strip, off-road course, jumps), live telemetry graphs.
-- Reference scenes with golden hashes and acceptance metrics per preset: acceleration, top speed,
+- Reference scenes with golden hashes and acceptance metrics per built-in template: acceleration, top speed,
   braking distance, steady-state cornering, lane change, jump landing, rollover threshold.
 
-## 8. Crate
+## 8. Starting point in the fork
+
+The fork has `DynamicRayCastVehicleController` (`src/control/ray_cast_vehicle_controller.rs`, ~820
+lines): ray-cast wheels, spring–damper suspension, simple friction, no engine, gearbox or
+differentials, with regression tests (`issue_925_wheel_rotation`, `issue_946_vehicle_braking_friction`).
+It becomes the first implementation of the simplest contact, suspension and tyre models of §1, moved
+into `pragma_physics_vehicles`; its tests stay as golden tests. Kept in the core under the `control`
+feature until V1 replaces it (audit §4).
+
+## 9. Crate
 
 `pragma_physics_vehicles` at L1 (DECISIONS #26): depends on the core; optional features `aero` (S4),
 `water` (S7/S8), `terrain` (S14). 3D first; a 2D version for side-view games (wheels, suspension,
 engine and gearbox on a planar body) later (DECISIONS #30).
 
-## 9. Sources (public)
+## 10. Sources (public)
 
 - H. B. Pacejka. *Tire and Vehicle Dynamics.* Butterworth-Heinemann (Magic Formula, brush model, relaxation length).
 - W. F. Milliken, D. L. Milliken. *Race Car Vehicle Dynamics.* SAE.

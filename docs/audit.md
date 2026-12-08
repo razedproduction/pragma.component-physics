@@ -20,9 +20,11 @@ the baseline that confirms or drops each of them (DECISIONS #14).
 - Parallelism: `rayon` behind the `parallel` feature — 47 lines in 19 files mention it (~30
   parallel calls: `par_iter`, `par_chunks`, `broadcast`, `in_place_scope`, `spawn`), an own
   `rayon::ThreadPool` per pipeline (`configure_thread_pool`).
-- 312 `unsafe` occurrences (85 in `staged_island_solver/worker.rs`, 44 in `.../solve.rs`,
-  26 in `narrow_phase/solver_graph.rs`); 111 `unwrap`, 22 `expect`, 27 `panic!`/`unreachable!`
-  outside tests.
+- 312 lines with `unsafe` (85 in `staged_island_solver/worker.rs`, 44 in
+  `staged_island_solver/solve.rs`, 26 in `narrow_phase/solver_graph.rs`); 107 lines with
+  `unwrap()`, 13 with `.expect(`, 21 with `panic!`/`unreachable!` — counted by `grep` over
+  non-comment lines of non-test files (re-checked 2026-12-08). The exact baseline of the lint
+  ratchet is recorded with clippy in M0 (DECISIONS #12).
 - Dependencies are pure Rust (`parry`, `nalgebra`, `simba`, `wide`, `glamx`, `rayon`): no C/C++ in
   the engine itself. The testbed (`kiss3d`, `egui`), the C bindings (CMake) and Python (`pyo3`)
   were what a `cargo deny` with the ecosystem's rules would need to look at.

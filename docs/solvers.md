@@ -68,7 +68,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 
 | # | Solver | Model | Where |
 |---|---|---|---|
-| S15 | **Vehicle dynamics** | Designed separately in [vehicles.md](vehicles.md) (DECISIONS #38–#41): suspension, engine, clutch, gearbox, differentials, tyres, brakes, assists; fidelity from arcade to simulation; vehicle track V1–V3 | CPU |
+| S15 | **Vehicle dynamics** | Designed separately in [vehicles.md](vehicles.md) (DECISIONS #38–#43): suspension, engine, clutch, gearbox, differentials, tyres, brakes, assists; fidelity from arcade to simulation; vehicle track V1–V3 | CPU |
 
 ### 1.8 Effects, fields, special cases (added)
 
