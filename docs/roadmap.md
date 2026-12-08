@@ -22,9 +22,12 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | M11 | 1.4.0 | Particle-grid media on the GPU: liquids, gas and smoke, granular | 📋 |
 | M12 | 1.5.0 | Heat: thermal, combustion, phase changes | 📋 |
 | M13 | 1.6.0 | Destruction: fracture, structural integrity, debris | 📋 |
-| M14 | 1.7.0 | Vehicles, rods, active ragdolls | 📋 |
+| M14 | 1.7.0 | Vehicles, rods | 📋 |
 | M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
 | M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
+| C1 | char 0.1 | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
+| C2 | char 0.2 | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
+| C3 | char 1.0 | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
 
 ---
 
@@ -167,10 +170,10 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
 - [ ] Audio N9 structural events with pieces and energy
 
-## M14 — Vehicles, rods, ragdolls (1.7.0)
+## M14 — Vehicles, rods (1.7.0)
 
 - [ ] S15 vehicle dynamics: tire models, suspension, drivetrain, tracked vehicles; boats (S7) and aircraft (S4)
-- [ ] S19 Cosserat rods (cables, hair); S20 muscle actuators and balance controllers
+- [ ] S19 Cosserat rods (cables, hair). Active ragdolls moved to the character track (C1–C3)
 
 ## M15 — Terrain, vegetation, dense wind, particles (1.8.0)
 
@@ -184,3 +187,38 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S21 offline FEM modal analysis tool (audio N13)
 - [ ] Optional GPU rigid-body mode for massive debris (tier B)
 
+---
+
+## Character track (after 1.0, parallel to M8–M16)
+
+Design: [characters.md](characters.md) (DECISIONS #31–#34). Reference: delirium-physics, observed
+from the outside only (§0, §10). Each milestone ends with a capture round against the reference and
+the owner's side-by-side review.
+
+Prerequisites in the core (M1–M7): motor gains and torque limits changeable every step without wake
+cost; soft swing-twist limits; breakable joints with events; per-link contact events; shape casts
+with per-character filters.
+
+## C1 — Body, muscles, balance (char 0.1)
+
+- [ ] `pragma_physics_character` crate; `CharacterProfile` (links, masses, limits, strength); humanoid profile
+- [ ] Muscles: implicit PD motors, per-region tone; sensing (COM, support polygon, capture point, contacts, ground probes)
+- [ ] Balance (ankle/hip strategy), capture-point stepping, stagger; impaired balance; teeter
+- [ ] Pose tracking of animation clips (`PoseSource`/`PoseSink`), partial ragdoll masks
+- [ ] Scenario specs CHR-PUSH, CHR-EDGE, CHR-IMPAIR, CHR-TRACK; metric extractor; first capture round, `TOL-*` set
+- [ ] Bench: 50 active characters, budget 2 ms per step
+
+## C2 — Falling and hands (char 0.2)
+
+- [ ] Ballistic prediction; catch fall, smart/high fall, roll on landing, curl on stairs and slopes
+- [ ] Brace, flinch, shot and melee reactions by body part; vehicle impacts
+- [ ] Grab (IK reach, breakable grip), hang, pull up, let go
+- [ ] CHR-SHOT, CHR-FALL, CHR-STAIRS, CHR-VEHICLE, CHR-GRAB captured and passing
+
+## C3 — Full set (char 1.0)
+
+- [ ] Writhe, electrocution, protect head, hold wound; procedural patterns
+- [ ] Get-up selection and blend back to animation
+- [ ] LOD (active / passive / animated), sleeping, budgets and levels (DECISIONS #28)
+- [ ] 2D body with the same behaviours; non-humanoid profile example
+- [ ] All CHR-* scenarios within `TOL-*`; owner's review passed

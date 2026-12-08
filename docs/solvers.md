@@ -78,7 +78,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S17 | **Force fields** | Point and planetary gravity, custom fields (vortex, attractor, magnets as dipoles), per-region gravity | CPU |
 | S18 | **Orbital mechanics** | N-body gravity with a symplectic integrator, patched conics for many bodies, f64 (DECISIONS #21) | CPU |
 | S19 | **Rods, hair, vegetation** | Cosserat rods (stretch, bend, twist) for cables and hair; reduced-order trees and grass bending in wind (S3) | CPU (rods), GPU (vegetation) |
-| S20 | **Active ragdolls and muscles** | Hill-type muscle actuators on multibody joints, pose targets, balance controllers | CPU |
+| S20 | **Active ragdolls and muscles** | Designed separately in [characters.md](characters.md) (DECISIONS #31–#34): muscles, balance, behaviours; character track C1–C3 | CPU |
 | S21 | **Modal analysis (offline)** | FEM modal analysis of shapes in the asset pipeline (audio N13) | CPU, offline tool |
 
 Out of scope: engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
@@ -210,6 +210,6 @@ L0½ pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
 ```
 
-S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods and S20
-muscles extend the core (joints and multibodies). S21 is a tool (`physics_tools`, unpublished).
+S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods extend the core (joints and multibodies); S20 is the
+`pragma_physics_character` crate ([characters.md](characters.md)). S21 is a tool (`physics_tools`, unpublished).
 Each L1 crate is behind a facade feature; a game links only what it uses.
