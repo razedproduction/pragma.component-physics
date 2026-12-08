@@ -236,7 +236,7 @@ fn with_joints_and_sensor(world: &mut PhysicsWorld) {
     );
 }
 
-/// The `large_pyramids2` stress scene (`examples2d/stress_tests/large_pyramids2.rs`), same
+/// The `large_pyramids2` stress scene (formerly `examples2d/stress_tests/large_pyramids2.rs`), same
 /// geometry: `count` piles with a base row of `base` boxes each, sleeping disabled.
 ///
 /// Size is the point: at full size (8 piles of 1,540 boxes) it crosses the bulk-path

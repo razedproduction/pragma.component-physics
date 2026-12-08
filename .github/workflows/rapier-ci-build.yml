@@ -33,9 +33,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Cargo doc
         run: cargo doc --features parallel,serde-serialize,debug-render -p rapier3d -p rapier2d -p rapier3d-meshloader -p rapier3d-urdf && cargo doc -p mjcf-rs --features msh && cargo doc -p rapier3d-mjcf --features stl,wavefront,msh
-  # All the lints, plus the testbed/example feature-combination checks. This is the only
-  # job (besides publish-dry-run) that compiles the graphical stack (kiss3d), so it owns
-  # the cmake/xcb setup and the zune-core pin.
+  # All the lints, plus feature-combination checks.
   clippy:
     runs-on: ubuntu-latest
     env:
@@ -43,34 +41,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get install -y cmake libxcb-composite0-dev
-      # WORKAROUND: zune-core 0.5.2 made its `warn!` macro expand to nothing, which breaks
-      # zune-jpeg (all 0.5.x), where it is called in expression position. Reached through the
-      # testbeds' kiss3d -> gltf/image dependency. Remove once upstream is fixed.
-      - name: Pin zune-core (0.5.2 breaks zune-jpeg)
-        run: cargo update -p zune-core@0.5 --precise 0.5.1
-      # Bare clippy covers every default-member with default features: the rapier crates,
-      # the testbeds, and the example crates (so no separate `cargo check` for those).
+      # Bare clippy covers every workspace member with default features.
       - name: Clippy
         run: cargo clippy
-      - name: Clippy rapier2d examples (parallel)
-        run: cargo clippy -p rapier-examples-2d --features parallel
-      - name: Clippy rapier3d examples (parallel)
-        run: cargo clippy -p rapier-examples-3d --features parallel
       - name: Clippy mjcf-rs
         run: cargo clippy -p mjcf-rs --all-targets --features msh
       - name: Clippy rapier3d-mjcf
         run: cargo clippy -p rapier3d-mjcf --all-targets --features stl,wavefront,msh
-      - name: Check rapier_testbed2d --features parallel
-        run: cd crates/rapier_testbed2d; cargo check --features parallel;
-      - name: Check rapier_testbed3d --features parallel
-        run: cd crates/rapier_testbed3d; cargo check --features parallel;
       - name: Check rapier2d --features enhanced-determinism
         run: cd crates/rapier2d; cargo check --features enhanced-determinism;
       - name: Check rapier3d --features enhanced-determinism
         run: cd crates/rapier3d; cargo check --features enhanced-determinism;
   # Builds the core crates in their feature variants, and runs the debug test suites.
-  # Scoped to the non-graphical crates: the testbeds/examples are compiled by `clippy`.
   build-native:
     runs-on: ubuntu-latest
     env:
@@ -275,69 +257,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get install -y cmake libxcb-composite0-dev
-      # See `clippy`: zune-core 0.5.2 breaks zune-jpeg, reached here through the
-      # testbed crates' kiss3d dependency. Remove once upstream is fixed.
-      - name: Pin zune-core (0.5.2 breaks zune-jpeg)
-        run: cargo update -p zune-core@0.5 --precise 0.5.1
       # Builds and verifies each crate the same way `cargo publish` does,
       # catching bugs hidden by workspace feature unification.
       - name: publish dry-run
         run: ./publish.sh --dry-run
-  # Builds the docusaurus website (user guides + docs site).
-  website-build:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./website
-    steps:
-      - uses: actions/checkout@v4
-      - name: User guides generation
-        run: ./generate_user_guides.sh
-      - name: yarn install
-        run: corepack enable && yarn
-      - name: yarn build
-        run: PUBLISH_MODE=1 yarn build
-  # Checks the Rust documentation snippets compile against the in-tree rapier.
-  website-rust-snippets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Linux dependencies
-        uses: ./.github/actions/install-linux-deps
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: website/docs-examples
-      - name: Tests injection + code snippets
-        run: cd website/docs-examples && cargo test
-  # Checks the JavaScript documentation snippets build against the in-tree bindings, so a
-  # snippet may use an API before it is released on npm. The snippet package depends on
-  # `bindings/typescript/builds/rapier{2,3}d/pkg` through a `file:` path, which this job builds first
-  # (the same two steps a local checkout runs).
-  website-javascript-snippets:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        dimension: [2d, 3d]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: bindings/typescript
-      - name: Generate the binding crates
-        working-directory: ./bindings/typescript
-        run: |
-          npm ci
-          cargo run -p prepare_builds -- -d dim${{ matrix.dimension == '2d' && '2' || '3' }} -f non-deterministic
-      - name: Build the in-tree bindings
-        working-directory: ./bindings/typescript/builds/rapier${{ matrix.dimension }}
-        run: |
-          npm i
-          npm run build:wasm
-          npm run build:ts
-      - name: Install dependencies
-        working-directory: ./website/docs-examples/${{ matrix.dimension }}/javascript
-        run: npm ci
-      - name: Builds javascript snippets.
-        working-directory: ./website/docs-examples/${{ matrix.dimension }}/javascript
-        run: npm run build

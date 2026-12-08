@@ -4,20 +4,16 @@
 # `cargo publish --workspace` invocation:
 #
 #   - rapier2d / rapier3d / rapier2d-f64 / rapier3d-f64
-#   - rapier_testbed2d / rapier_testbed3d / rapier_testbed2d-f64 / rapier_testbed3d-f64
 #   - rapier3d-meshloader / rapier3d-urdf / mjcf-rs / rapier3d-mjcf
 #
 # Cargo computes the dependency order itself and waits for each crate to become
-# available on the registry before publishing the ones that depend on it. The
-# example crates and the python-binding crates are marked `publish = false`, so
-# `--workspace` skips them.
+# available on the registry before publishing the ones that depend on it.
 #
 # Why this script exists
 # ----------------------
 # The four main crates share a single source tree at `<repo>/src`, referenced
-# from each manifest as `path = "../../src/lib.rs"`. The four testbed crates
-# likewise share `<repo>/src_testbed` via `path = "../../src_testbed/lib.rs"`.
-# Those paths point outside the crate directory, which `cargo publish` refuses
+# from each manifest as `path = "../../src/lib.rs"`.
+# That path point outside the crate directory, which `cargo publish` refuses
 # to package.
 #
 # To work around it *only during publishing*, this script temporarily, for each
@@ -42,8 +38,6 @@ cd "$ROOT"
 
 # Crates sharing `src/lib.rs`.
 SRC_CRATES=(rapier2d rapier3d rapier2d-f64 rapier3d-f64)
-# Crates sharing `src_testbed/lib.rs`.
-TESTBED_CRATES=(rapier_testbed2d rapier_testbed3d rapier_testbed2d-f64 rapier_testbed3d-f64)
 
 # Refuse to run on a dirty tree: the only diff during publishing must be our own
 # temporary edits, so the restore at the end is guaranteed to be correct.
@@ -55,9 +49,9 @@ fi
 backup_dir="$(mktemp -d)"
 
 cleanup() {
-    for crate in "${SRC_CRATES[@]}" "${TESTBED_CRATES[@]}"; do
+    for crate in "${SRC_CRATES[@]}"; do
         # Remove the symlink we created (only if it is in fact a symlink).
-        for link in "crates/$crate/src" "crates/$crate/src_testbed"; do
+        for link in "crates/$crate/src"; do
             [ -L "$link" ] && rm -f "$link"
         done
         # Restore the original manifest.
@@ -87,9 +81,6 @@ link_shared() {
 
 for crate in "${SRC_CRATES[@]}"; do
     link_shared "$crate" src
-done
-for crate in "${TESTBED_CRATES[@]}"; do
-    link_shared "$crate" src_testbed
 done
 
 # Publish the whole workspace. `--allow-dirty` is required because our temporary

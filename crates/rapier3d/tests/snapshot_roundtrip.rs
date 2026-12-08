@@ -242,7 +242,7 @@ fn with_joints_and_sensor(world: &mut PhysicsWorld) {
     );
 }
 
-/// The `pyramid3` stress scene (`examples3d/stress_tests/pyramid3.rs`), scaled down but
+/// The `pyramid3` stress scene (formerly `examples3d/stress_tests/pyramid3.rs`), scaled down but
 /// geometrically faithful: shrunken 1.95-cubes on a 2.25 pitch, odd layers brick-offset by
 /// 1.0 so every box rests on four unequal corner patches.
 ///

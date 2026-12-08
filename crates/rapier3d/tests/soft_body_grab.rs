@@ -40,7 +40,7 @@ impl EventHandler for TearLog {
 /// Particle speed bound. Healthy runs of this scene peak under 37 m/s (the ball shot through the
 /// curtain) and the mouse target moves at under 10 m/s; the divergent grabs exceed 400 m/s.
 const MAX_PARTICLE_SPEED: Real = 80.0;
-/// Gains of the testbed mouse joint (`src_testbed/grab.rs`).
+/// Gains of the testbed mouse joint (`src_testbed/grab.rs`, removed with the testbed; see the git history).
 const GRAB_STIFFNESS: Real = 1000.0;
 const GRAB_DAMPING: Real = 50.0;
 /// The mouse lifts by this height over one second, then circles with this radius and frequency.

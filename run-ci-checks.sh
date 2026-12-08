@@ -39,15 +39,6 @@ print_step "Running clippy..."
 RUSTFLAGS="-D warnings" cargo clippy || print_error "Clippy"
 print_success "Clippy"
 
-# Clippy - examples with features
-print_step "Running clippy on rapier2d examples..."
-RUSTFLAGS="-D warnings" cargo clippy -p rapier-examples-2d --features parallel || print_error "Clippy rapier2d examples"
-print_success "Clippy rapier2d examples"
-
-print_step "Running clippy on rapier3d examples..."
-RUSTFLAGS="-D warnings" cargo clippy -p rapier-examples-3d --features parallel || print_error "Clippy rapier3d examples"
-print_success "Clippy rapier3d examples"
-
 # Build rapier2d and rapier3d
 print_step "Building rapier2d..."
 RUSTFLAGS="-D warnings" cargo build --verbose -p rapier2d || print_error "Build rapier2d"
@@ -165,24 +156,6 @@ print_step "Running parallel-path parity test (unsync-callbacks)..."
 cargo test -p rapier3d --release --features enhanced-determinism,serde-serialize,parallel,unsync-callbacks --test parallel_path_parity || print_error "Parallel-path parity (unsync-callbacks)"
 print_success "Parallel-path parity (unsync-callbacks)"
 
-# Check testbed crates
-print_step "Checking rapier_testbed2d..."
-RUSTFLAGS="-D warnings" cargo check --verbose -p rapier_testbed2d || print_error "Check rapier_testbed2d"
-print_success "Check rapier_testbed2d"
-
-print_step "Checking rapier_testbed3d..."
-RUSTFLAGS="-D warnings" cargo check --verbose -p rapier_testbed3d || print_error "Check rapier_testbed3d"
-print_success "Check rapier_testbed3d"
-
-# Check testbed with parallel feature
-print_step "Checking rapier_testbed2d with parallel..."
-(cd crates/rapier_testbed2d && RUSTFLAGS="-D warnings" cargo check --verbose --features parallel) || print_error "Check rapier_testbed2d parallel"
-print_success "Check rapier_testbed2d parallel"
-
-print_step "Checking rapier_testbed3d with parallel..."
-(cd crates/rapier_testbed3d && RUSTFLAGS="-D warnings" cargo check --verbose --features parallel) || print_error "Check rapier_testbed3d parallel"
-print_success "Check rapier_testbed3d parallel"
-
 # SIMD backend golden hashes: must produce identical bits on every platform this
 # runs on (the cross-platform determinism contract).
 print_step "Running SIMD backend determinism test..."
@@ -201,15 +174,6 @@ print_success "Check rapier2d enhanced-determinism"
 print_step "Checking rapier3d with enhanced-determinism..."
 (cd crates/rapier3d && RUSTFLAGS="-D warnings" cargo check --verbose --features enhanced-determinism) || print_error "Check rapier3d enhanced-determinism"
 print_success "Check rapier3d enhanced-determinism"
-
-# Check examples
-print_step "Checking rapier-examples-2d..."
-RUSTFLAGS="-D warnings" cargo check -j 1 --verbose -p rapier-examples-2d || print_error "Check rapier-examples-2d"
-print_success "Check rapier-examples-2d"
-
-print_step "Checking rapier-examples-3d..."
-RUSTFLAGS="-D warnings" cargo check -j 1 --verbose -p rapier-examples-3d || print_error "Check rapier-examples-3d"
-print_success "Check rapier-examples-3d"
 
 # Calculate elapsed time
 END_TIME=$(date +%s)
