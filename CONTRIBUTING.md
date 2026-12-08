@@ -51,27 +51,4 @@ If you would like to fix it yourself, here is the procedure:
    to ask **@sebcrozet** directly [on Discord][discord] for a review.
 6. Iterate with the reviewer until the PR gets merged.
 
-## Contributing to the bindings and the Bevy plugin
-The official bindings and the Bevy plugin live in the [`bindings/`](bindings/) directory of the `rapier` repository:
-- [`bindings/typescript`](bindings/typescript): the JavaScript/TypeScript bindings. You will need
-  [wasm-pack](https://github.com/rustwasm/wasm-pack) to build them; see its [README](bindings/typescript/README.md).
-- [`bindings/c`](bindings/c): the C and C++ bindings; see its [README](bindings/c/README.md).
-- [`bindings/python`](bindings/python): the Python bindings; see its [README](bindings/python/README.md).
-- [`bindings/bevy_rapier`](bindings/bevy_rapier): the `bevy_rapier2d` and `bevy_rapier3d` plugins for the
-  [Bevy](https://bevyengine.org) game engine. They build against the rapier crates of this repository.
-
-The procedure is the same as for the Rust code:
-
-1. Fork our `rapier` repository [on GitHub](https://github.com/dimforge/rapier).
-2. Clone the repository and make the necessary changes.
-3. In order to debug your changes and check that it works:
-   - JavaScript: from `bindings/typescript`, build the packages (see its README), then run the 3D examples with
-     `cd testbed3d; npm install; npm run start` (the procedure for the 2D version is similar).
-   - Bevy: from `bindings/bevy_rapier`, run the tests with `cargo test` and the examples with, e.g.,
-     `cargo run --release -p bevy_rapier3d --example boxes3`.
-4. Once you are satisfied with your changes, submit them by [opening a Pull Request](https://github.com/dimforge/rapier/pulls) on GitHub.
-5. If that Pull Request does something you need urgently, or if you think it has been forgotten, don't hesitate
-   to ask **@sebcrozet** directly [on Discord][discord] for a review.
-6. Iterate with the reviewer until the PR gets merged.
-
 [discord]: https://discord.gg/vt9DJSW

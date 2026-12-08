@@ -26,7 +26,8 @@ L2  pragma_physics        facade: re-exports engine, graph glue, pragma_core, pr
 L1  pragma_physics_graph  FrameGraph tasks, PhysicsWorld / PhysicsFrame resources, fixed step
 L0  pragma_physics3d      engine, dim3 + f32      ┐
     pragma_physics2d      engine, dim2 + f32      ├ one source: src/, built per dimension/precision
-    pragma_physics3d_f64  engine, dim3 + f64      ┘
+    pragma_physics3d_f64  engine, dim3 + f64      │
+    pragma_physics2d_f64  engine, dim2 + f64      ┘
 ```
 
 `layers.toml` lists the layers, the `unsafe` budget (L0 only, per file) and the lint ratchet

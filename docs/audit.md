@@ -23,7 +23,7 @@ the baseline that confirms or drops each of them (DECISIONS #14).
   outside tests.
 - Dependencies are pure Rust (`parry`, `nalgebra`, `simba`, `wide`, `glamx`, `rayon`): no C/C++ in
   the engine itself. The testbed (`kiss3d`, `egui`), the C bindings (CMake) and Python (`pyo3`)
-  are what a `cargo deny` with the ecosystem's rules would need to look at.
+  were what a `cargo deny` with the ecosystem's rules would need to look at.
 
 ## 1. Conflicts with the ecosystem (must change)
 
@@ -94,6 +94,7 @@ the fork's strongest part; it is adapted (executor, determinism, soundness), not
 | `debug-render` | Keep the line/point output (no renderer dependency); drawing goes to pragma.component-renderer | Renderer-agnostic already |
 | URDF / MJCF / mesh loaders | **Move** to their own crates in the workspace at a higher layer, publish later | Robotics, not games; they pull `roxmltree`, `urdf-rs`, `mesh-loader` |
 | `src_testbed` (kiss3d + egui) | **Drop** from the workspace (tag before removal); a headless scene runner replaces it for tests and benches; a visual testbed later on pragma.component-renderer | `kiss3d` is not an ecosystem dependency |
-| `bindings/c`, `python`, `typescript`, `bevy_rapier`, `website` | **Drop** (kept on a tag/branch) | Not part of the pragma engine; each has its own toolchain and CI |
-| 2D f64 | **Drop** unless a consumer appears | No consumer in the ecosystem survey (pragma.component-math `docs/adoption.md`) |
+| `bindings/c`, `python`, `typescript`, `bevy_rapier` | **Removed** (DECISIONS #20) | Not part of the pragma engine; each had its own toolchain and CI |
+| `website` | **Drop** proposed (open question) | Rapier's user guide; its non-Rust pages pointed at the removed bindings |
+| 2D and 3D, f32 and f64 | **Keep** all four builds (DECISIONS #21) | The owner's decision |
 | `serde-serialize` | Keep, it is how snapshots and replays work | Audio N2, network replays |

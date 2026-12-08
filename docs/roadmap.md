@@ -23,9 +23,10 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 - [x] Audit of the fork ([audit.md](audit.md)), proposed decisions ([DECISIONS.md](../DECISIONS.md)),
       target architecture ([architecture.md](architecture.md))
-- [ ] **Owner:** answers to the open questions in DECISIONS.md (2D, f64, soft bodies, bindings, upstream)
-- [ ] Tag `rapier-fork-base` on the current `master`; remove `bindings/`, `website/`, testbed,
-      2D f64 from the workspace (DECISIONS #17)
+- [x] **Owner:** 2D needed, f64 kept (DECISIONS #21), bindings removed (DECISIONS #20)
+- [ ] **Owner:** soft bodies/FEM scope, website and testbed, upstream (DECISIONS, open questions)
+- [x] Remove `bindings/` (C, Python, TypeScript, bevy_rapier) with their CI and workspace members
+- [ ] Remove `website/` and the testbed if the owner agrees (DECISIONS #17)
 - [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`
 - [ ] `rust-toolchain.toml` 1.99.0, MSRV 1.88, release profile `lto = "thin"`, `codegen-units = 1`
 - [ ] `deny.toml`, `layers.toml`, `tools/audit_workspace.py` from pragma.core; lint ratchet with

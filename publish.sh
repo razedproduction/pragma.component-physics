@@ -9,8 +9,7 @@
 #
 # Cargo computes the dependency order itself and waits for each crate to become
 # available on the registry before publishing the ones that depend on it. The
-# example crates and the python-binding crates are marked `publish = false`, so
-# `--workspace` skips them.
+# example crates are marked `publish = false`, so `--workspace` skips them.
 #
 # Why this script exists
 # ----------------------
