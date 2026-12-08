@@ -78,6 +78,10 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 - [ ] Always-on solver-id validation (audit F6)
 - [ ] Disabled bodies propagate to multibody joints (audit F8); min side of coupled-axes limits (F9)
 - [ ] Lint ratchet: unwrap/expect/panic counts in the step path down to zero
+- [ ] **Fault tolerance** (DECISIONS #36, [fault-tolerance.md](fault-tolerance.md)): input validation and `InputPolicy`;
+      per-island health checks and the recovery ladder (audit F13); the step as a transaction with
+      rollback on panic (F14); invariant checks and rebuild of derived structures (F15); `try_reserve`
+      and capacities (F16); `PhysicsHealth`; `fault-injection` feature with the tests of §6
 
 ## M3 — Frame graph and events (0.3.0): the vertical slice
 
@@ -109,7 +113,11 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 - [ ] Profile the scene suite on Windows and Linux; act on the measured hot spots (audit P9, P10
       and whatever M0–M5 benches show)
-- [ ] Fuzzing of the command queue and of the BVH against a linear-scan oracle; nightly soak
+- [ ] Fuzzing of the command queue (with fault injection) and of the BVH against a linear-scan oracle;
+      nightly soak with injected faults
+- [ ] Checkpoints, command log, exact replay, crash notes, per-tick state hash for network resync
+      (fault-tolerance.md §4)
+- [ ] Speed-ups P12–P17 behind the bench gate (audit §3)
 - [ ] `cargo semver-checks` in CI
 
 ## M7 — 1.0.0
@@ -123,14 +131,15 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
 (DECISIONS #24–#30). Solver numbers (S1…S21) refer to its §1. Each milestone is additive (a minor
-release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches
-and a budget test (the solver stays within its budget at every quality level on the reference
-machine).
+release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
+a budget test (the solver stays within its budget at every quality level on the reference
+machine) and a fault-injection run (DECISIONS #36).
 
 ## M8 — Framework, fields, air and water force models (1.1.0)
 
 - [ ] `Solver` trait, `FieldSampler`, force accumulator, body proxies; graph registration (DECISIONS #26)
-- [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28)
+- [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28); levels in tier A
+      worlds from work counts, not wall time (#37); solver isolation on faults (#36)
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
@@ -145,6 +154,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] World and body SDFs; body proxies uploaded once per step
 - [ ] Async dispatch/readback coupling one tick late; CPU fallback switch per solver
 - [ ] Tier B harness: same-adapter reproducibility test; null-backend golden runs
+- [ ] GPU faults: device loss, readback timeout, out of memory → CPU fallback and retry (fault-tolerance.md §3.6)
 
 ## M10 — Water surfaces (1.3.0)
 
@@ -224,3 +234,4 @@ with per-character filters.
 - [ ] LOD (active / passive / animated), sleeping, budgets and levels (DECISIONS #28)
 - [ ] 2D body with the same behaviours; non-humanoid profile example
 - [ ] All CHR-* scenarios within `TOL-*`; owner's review passed
+- [ ] Fault injection: behaviour panic and divergence → passive ragdoll, others unaffected

@@ -160,10 +160,15 @@ Per character, per step, from the engine (no queries into gameplay):
   fully active characters within 2 ms per 60 Hz step** on one worker of the reference machine,
   behaviours in parallel across characters through the executor. To be confirmed by the C1 bench.
 - **LOD:** full active ragdoll near the camera; passive ragdoll (muscles on a fixed relaxed pose)
-  further; animation only far away or off-screen; a character that has settled sleeps.
+  further; animation only far away or off-screen; a character that has settled sleeps. In tier A
+  worlds the distances are measured from points of interest set by the game and replicated, not
+  from each peer's camera (DECISIONS #37).
 - **Determinism tier A** (DECISIONS #25): behaviours are deterministic functions of the sensors;
   noise comes from a seeded per-character generator; so a replay or a network rollback reproduces
   every stumble.
+- **Faults** (DECISIONS #36): a behaviour that panics or makes its character diverge drops that
+  character to a passive ragdoll, then to sleep, and is reported; the other characters and the
+  world are unaffected ([fault-tolerance.md](fault-tolerance.md) §3.7).
 - Optional later: **learned controllers** (DeepMimic, Peng et al. 2018; AMP, Peng et al. 2021) as a
   behaviour type running a small policy network on the CPU. Trained by the game's team on its own
   motion data; no network or dataset ships with the engine (data licences, cf. motion-capture

@@ -9,4 +9,5 @@ The 2D and 3D, `f32` and `f64` versions of the engine share one code base. Here 
 - **`assets/`**: meshes and robot models used by tests and, later, by the headless scene suite
   ([docs/roadmap.md](docs/roadmap.md), M0).
 - **`docs/`**: the design of the pragma component: [audit](docs/audit.md), [architecture](docs/architecture.md),
-  [roadmap](docs/roadmap.md); the decisions are in [DECISIONS.md](DECISIONS.md).
+  [roadmap](docs/roadmap.md), [fault tolerance](docs/fault-tolerance.md), [solvers](docs/solvers.md),
+  [characters](docs/characters.md); the decisions are in [DECISIONS.md](DECISIONS.md).

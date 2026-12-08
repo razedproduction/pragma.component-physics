@@ -195,6 +195,10 @@ CI: the scene suite hashes the world state every step; the hashes must equal the
 
 ## 8. Reliability
 
+Fault tolerance is mandatory (DECISIONS #36); the full design is in
+[fault-tolerance.md](fault-tolerance.md): guarantees FT1–FT8, divergence detection and recovery,
+the step as a transaction, deterministic degradation (#37), GPU fallbacks, checkpoints and replay.
+
 - **Errors:** `PhysicsError` (`#[non_exhaustive]`): `InvalidHandle`, `InvalidParent`,
   `OutOfMemory`, `TaskPanicked`, `InvalidJointLimits`, … Public mutating calls return `Result`.
 - **Handles:** per-slot generation, exhausted slots retired (audit F4).

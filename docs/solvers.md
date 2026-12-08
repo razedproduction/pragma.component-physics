@@ -163,6 +163,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 | Persistent readback ring with bounded latency | one-tick-late coupling |
 | Shader specialization constants / pipeline variants by quality level | quality tiers without recompiling |
 | Null-backend execution of compute (CPU reference) | tests and goldens without a GPU |
+| Device-loss reporting, re-creation of resources, readback timeouts, fault injection in the null backend | CPU fallback on GPU faults (fault-tolerance.md §3.6) |
 
 ## 4. Determinism tiers (DECISIONS #25)
 
@@ -183,12 +184,18 @@ solver, and runs the GPU version for presentation.
 - **Budgets.** Each solver has a CPU and a GPU time budget per tick (from timestamp queries and pool
   stats). A solver over budget drops to its next quality level the next tick; under budget for a
   while, it climbs back. Same mechanism as audio's quality ladder (audio DECISIONS #19).
+  **In tier A worlds levels never follow wall time** (DECISIONS #37): they follow work counts or
+  are set by the game and replicated; wall-clock budgets apply to `local_only` worlds and to tier
+  B/C solvers that write no forces into tier A state.
+- **Faults.** A solver that panics, diverges or loses its GPU is isolated: GPU → CPU fallback,
+  otherwise level 0 with neutral fields; the core keeps stepping ([fault-tolerance.md](fault-tolerance.md), DECISIONS #36).
 - **Levels.** Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
   `docs/physics.md` §1.1). Example S8: 0 none, 1 flat water plane + buoyancy, 2 FFT ocean + SWE at
   low res, 3 SWE high res + FLIP splashes.
 - **Spatial LOD.** Simulation regions around points of interest (player, camera, active events):
   full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate
-  only where something happens.
+  only where something happens. In tier A worlds the points of interest are replicated game state,
+  never a peer's own camera (DECISIONS #37).
 - **Capabilities.** The engine reports which solvers and levels are active in `PhysicsFrame`
   (`PhysicsCapabilities`), which is what audio's contract expects (MEDIA, ATMOSPHERE, WIND_FIELD,
   FLUID_EVENTS, FRACTURE, SOFT_BODIES, MODAL_MODELS).
