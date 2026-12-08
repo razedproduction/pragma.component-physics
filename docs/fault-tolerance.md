@@ -19,7 +19,7 @@ rule belongs in pragma.core's ecosystem rules as well; this document is the phys
 | FT5 | **Deterministic recovery where the fault is deterministic.** Faults caused by the inputs (bad input, numerical divergence, a panic that the same inputs reproduce) are detected by thresholds on simulation state only and recover identically on 1 and N workers and on every replay or peer (tier A, DECISIONS #8, #25). Faults local to one machine (allocation failure, time overrun, GPU loss, a panic that is not reproducible) recover locally; in `Strict` worlds they set `desync_risk` so the network layer resyncs from a checkpoint (DECISIONS #46). |
 | FT6 | **Graceful degradation instead of failure** for resource faults: time budget, memory, GPU loss (§3.4–§3.6). |
 | FT7 | **Everything is reported.** `PhysicsHealth` in `PhysicsFrame` lists every fault, its unit, the recovery taken and counters; `tracing` events carry the details. Nothing is fixed silently. |
-| FT8 | **Recoverable state.** The world can be checkpointed and restored, and because the step is deterministic, a checkpoint plus the command log reproduces any fault exactly (§4). |
+| FT8 | **Recoverable state.** The world can be checkpointed and restored, and because the step is deterministic, a checkpoint plus the command log reproduces every input-determined fault exactly in `Strict` and `SameMachine` worlds (§4); machine-local faults and `Local` worlds are reproduced only as far as their recorded `PhysicsHealth` allows. |
 
 ## 2. Fault model
 
@@ -138,7 +138,7 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
   process (network, disk) is untrusted input: size limits before allocating, validation of every
   handle, shape and value as for commands (§3.1). Cheap enough to take every N seconds in the background from a
   `PhysicsSnapshot` (DECISIONS #10).
-- **Command log**: the applied `PhysicsCommands` per tick. Checkpoint + log = exact replay (FT8):
+- **Command log**: the applied `PhysicsCommands` per tick. Checkpoint + log = exact replay in `Strict` and `SameMachine` worlds (FT8):
   used for crash recovery, network resync and bug reproduction.
 - **Crash note**: on a fatal error the facade writes the last checkpoint, the log since it and the
   `PhysicsHealth` history to a directory chosen by the game, so a fault seen by a player can be

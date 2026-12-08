@@ -47,7 +47,7 @@ Features of the engine crates:
 | `control` | ✅ | kinematic character controller; ray-cast vehicle until V1 moves it to `pragma_physics_vehicles` (vehicles.md §8) |
 | `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); introduced only if the M0 measurement shows a cost for worlds without soft bodies (DECISIONS #49) |
 | `fem` | — | experimental FEM solver (exists today) |
-| `serde` | — | snapshots and replays |
+| `serde` | — | snapshots and replays (named `serde-serialize` today; renamed in M0) |
 | `debug-render` | — | line/point output for a debug renderer |
 | `simd8` | — | 8-lane solver: a separate determinism class (DECISIONS #8) |
 | `puffin` | — | profiler scopes (as pragma.core) |
@@ -71,7 +71,7 @@ pub(crate) trait StepExecutor: Sync {
 }
 ```
 
-- `Serial`: every call runs inline; `wait_until` asserts the condition (a single worker never
+- `Serial`: every call runs inline; `wait_until` checks the condition and reports a broken invariant as an error (`debug_assert` in tests), never a panic, (a single worker never
   waits on another). This is the path Miri runs.
 - `Pool<'a>(&'a pragma_core::ThreadPool)`: `parallel_for`/`parallel_reduce` map to pragma.core's
   (its `Grain::Auto` split depends on the length only, so reductions are reproducible); `join` and
