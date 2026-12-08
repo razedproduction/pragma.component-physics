@@ -191,8 +191,8 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## Character track (after 1.0, parallel to M8–M16)
 
-Design: [characters.md](characters.md) (DECISIONS #31–#34). Reference: delirium-physics, observed
-from the outside only (§0, §10). Each milestone ends with a capture round against the reference and
+Design: [characters.md](characters.md) (DECISIONS #31–#35). Reference: delirium-physics (§0, §10);
+where we do better: §11. Each milestone ends with a capture round against the reference and
 the owner's side-by-side review.
 
 Prerequisites in the core (M1–M7): motor gains and torque limits changeable every step without wake
@@ -205,6 +205,8 @@ with per-character filters.
 - [ ] Muscles: implicit PD motors, per-region tone; sensing (COM, support polygon, capture point, contacts, ground probes)
 - [ ] Balance (ankle/hip strategy), capture-point stepping, stagger; impaired balance; teeter
 - [ ] Pose tracking of animation clips (`PoseSource`/`PoseSink`), partial ragdoll masks
+- [ ] Typed requests, arbitration by masks and priorities, reflex layer (§11 R4–R7)
+- [ ] Skeleton import, rig check, takeover without snap, hand-back blend (§11 R9)
 - [ ] Scenario specs CHR-PUSH, CHR-EDGE, CHR-IMPAIR, CHR-TRACK; metric extractor; first capture round, `TOL-*` set
 - [ ] Bench: 50 active characters, budget 2 ms per step
 

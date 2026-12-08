@@ -2,7 +2,7 @@
 
 Status: **design**. Implementation is the character track C1–C3, after the core rework (M7) and
 in parallel with the solver milestones ([roadmap](roadmap.md)). Decisions:
-[DECISIONS.md](../DECISIONS.md) #31–#34. This document supersedes S20 ("active ragdolls and
+[DECISIONS.md](../DECISIONS.md) #31–#35. This document supersedes S20 ("active ragdolls and
 muscles") of [solvers.md](solvers.md).
 
 ## 0. Goal and the reference
@@ -11,25 +11,27 @@ The owner's request (2026-12-08): ragdolls on the level of **delirium-physics** 
 is not animated but held up by its own muscles, so it balances, stumbles, braces, grabs, flails and
 falls on its own, and reacts to pushes, shots, vehicles and falls.
 
-**delirium-physics is the behaviour reference (the "golden"), observed from the outside only**
-(DECISIONS #31):
+**delirium-physics is the behaviour reference (the "golden")** (DECISIONS #31, amended by #35):
 
-- we look at **what it does**, not at how it is written: it is run as a black box on the reference
-  scenarios of §10, and its results (motion of the body, outcome, timings) are recorded and
-  compared with ours;
-- nobody on the project reads its source code or internal docs, and nothing is taken from it: no
-  code, parameter values, tables, message names, file formats or assets. Its licence (GPL-3.0-only)
-  and its origin (a port of NaturalMotion's Euphoria from GTA IV, with numbers read from the
-  player's copy of the game) make any of those incompatible with this Apache-2.0 component;
-- behaviour itself is not protected by copyright, so matching it is legitimate; the design and
-  every algorithm come from the published research in §9 and from this engine's own multibody and
-  motor code. Our parameters are our own, tuned by us until the metrics of §10 match;
-- exact match is not the goal and is not possible (different body, solver and time step): the
-  target is **the same outcome and a close motion within stated tolerances**;
+- we study **what it does and how it is built at the level of ideas**: its public user
+  documentation (how-it-works, the modding guide, the changelog) was read on 2026-12-08 and is
+  analysed in §11; its results are recorded on the reference scenarios of §10 and compared with
+  ours;
+- its **source code is not read**, and nothing concrete is taken: no code, parameter values or
+  defaults, tuning tables, message or parameter names, file formats, body dimensions or assets. Its
+  licence (GPL-3.0-only) and its origin (a port of NaturalMotion's Euphoria from GTA IV, with
+  numbers read from the player's copy of the game) make any of those incompatible with this
+  Apache-2.0 component;
+- ideas, architecture and behaviour are not protected by copyright, so learning them and matching
+  the behaviour is legitimate; our algorithms come from the published research in §9 and this
+  engine's own multibody and motor code, our names and API are our own, our parameters are tuned by
+  us until the metrics of §10 match;
+- the goal is **better than the reference** (§11): same or better behaviour on the scenarios, plus
+  what it structurally cannot do;
 - limits: this covers copyright only — not patents (behaviour-based character animation was a
   patented field; check before a commercial release) and not trademarks (no "Euphoria",
   "NaturalMotion", "GTA" or "delirium" in our API, docs for users or marketing). Not legal advice;
-  for a commercial release a lawyer should look at §10's process and its log.
+  for a commercial release a lawyer should look at §10–§11 and the comparison log.
 
 ## 1. Capabilities
 
@@ -52,6 +54,10 @@ falls on its own, and reacts to pushes, shots, vehicles and falls.
 | Mixed | **Partial ragdoll**: legs animated, upper body physical (and the reverse) | per body-part masks |
 | | **Powered ragdoll following animation**: walk/run clips tracked by muscles, so collisions push back | pose tracking |
 | Gameplay | Drag a character by a body part, tie them with ropes, throw them; NPCs fighting back as physical bodies | through the same API |
+| Held and moved | Being yanked by a point, dragged by a rope, carried, hanging by the arms, tackled, pulled from a car | external constraints + protective behaviours |
+| Body state | Injury per limb, loss of strength, severed limbs, dead/limp, breathing, aiming and firing while partly ragdolled, crawling | tone, joint breaking (core), split masks |
+| Environment | Floating and swimming (S7 hydro), burning (S9), thrown by blasts (S6), pushed by wind (S3), crushed by objects | through the solver fields and force accumulator, not special messages |
+| Crowds | Many characters touching each other and the world, with collisions switched per state | same world, same solver |
 | Output | Events: balance lost, stepping, falling, landed, grabbed, released, hit body part, injury magnitude | to gameplay and audio (N9/N11 style) |
 
 ## 2. The body
@@ -194,7 +200,7 @@ character's own links excluded by filter.
 | Role | Does | Never |
 |---|---|---|
 | **Observer** (the owner, on a machine with their own copy of the game) | runs delirium-physics on the reference scenarios, records results, describes in their own words what the character did | passes on source code, internal names or numbers read from the game or the reference's files |
-| **Implementers** | build the engine from this design, the papers of §9, the scenario specs and the recorded results | open the reference's repository, source or internal docs |
+| **Implementers** | build the engine from this design, the papers of §9, the scenario specs and the recorded results | read the reference's source code or copy names, values or formats from its docs |
 | **CI** | runs our engine on the same scenarios and compares metrics with the recorded ranges | — |
 
 ### 10.2 Scenarios
@@ -258,3 +264,31 @@ gives each scenario a pass/fail mark next to the numbers.
   writes only the neutral metric/position files described above.
 - A comparison log (date, scenario, reference version, our commit, verdict) is appended for every
   capture round, as evidence of the process.
+
+## 11. The reference analysed, and where we do better
+
+From the reference's public documentation (read 2026-12-08, no source). Left: how it works, in our
+words. Right: our decision. Every row is a requirement of C1–C3.
+
+| # | The reference | Consequence | Ours |
+|---|---|---|---|
+| R1 | Its **own small physics**: capsule parts, joints, ground contact, the level as one-sided triangles, moving objects passed in as boxes and set again every step; host objects see the parts as kinematic bodies | Coupling with the game is one-way per step; thin walls are tunnelled at ~15 m/s; the character knows only the ground the host copies into it (hosts build floors from ray grids) | The character is a multibody **in the same world and solver** as everything else: two-way contacts with every body, real colliders of the level, CCD for fast parts, two-sided shapes, the same materials |
+| R2 | **One-substep lag**: physics applies the drive decided on the previous substep | Reaction latency of one substep | Sensors read at the end of a step; controllers run in the pre-solve stage of the next; motor targets solved **implicitly inside** the solver (§4), so stiff gains do not need the lag for stability. Controllers may run per substep |
+| R3 | **Fixed body topology** (one humanoid layout) tuned for one height; bodies outside ~0.9–1.1 of it run with the world and clock scaled; odd bodies need a per-kind search of balance settings taking seconds | Giants, children, creatures and non-humanoids are second-class | **Any topology** from `CharacterProfile`; controllers written in normalised terms (gains from each joint's effective inertia and mass, Froude scaling of step timing and length), so size needs no world scaling; offline auto-tuning is a tool, not a run-time search; quadrupeds use the same layers with their own gait/support logic |
+| R4 | **Stringly-typed messages** with named parameters; unknown or unused parameters are accepted and only counted | Typos are silent; tools need a run-time table | **Typed** behaviour requests (Rust enums/structs), checked at compile time; a reflection table only for editors and scripting |
+| R5 | Behaviours writing the same muscles **fight**; the caller must stop all, then start the next | Fragile composition | **Arbitration** by body-part masks and priorities with blending over a few frames (§5); the layer refuses or queues conflicting requests and reports it |
+| R6 | A push alone produces **no reaction**; the caller must also send the matching reaction | Every game reimplements hit-to-reaction glue | A **reflex layer**: contacts, impulses and field forces raise default reactions (flinch, stagger, catch fall, brace) by rules the game can override or switch off |
+| R7 | Events as a **list of named strings** cleared every step | Easy to miss, stringly typed | Typed events in `PhysicsFrame` (DECISIONS #9), with body part, magnitude and tick |
+| R8 | **Get-up**: a learned network that the documentation itself calls a failed experiment; in practice the game's get-up clips | No reliable physical get-up | Pose-matched clip selection + muscle tracking of the clip with a balance assist (C3); learned controllers only as an optional behaviour type (§7) |
+| R9 | **Host integration pain points** documented at length: bone mapping by name guessing, bind-pose vs animated pose mix-ups, inverted quaternions, helper bones on parts, snap on takeover, mesh off the body after root moves, jitter from stepping at 60 Hz under a faster frame rate | Most integration bugs are in the glue, not the physics | Tooling as part of C1: skeleton import with explicit mapping and a **rig check** (mirror, limits, rest pose), **takeover without snap** (start from the animated pose and velocity), root handling and interpolation by the fixed-step accumulator (architecture §3.3), blend back on hand-over. In the pragma engine this glue is ours, not the game's |
+| R10 | Joint **armature** is what keeps short and heavy bodies standing; host engines without it cannot run the reference's drives | Drives are tied to its own integrator | Armature is native in our multibodies; the same drives work on every body we simulate |
+| R11 | Water, fire, blasts are **special messages** (a buoyancy behaviour with a surface point, a burning flag, a blast task) | Not consistent with the rest of the world | Real fields: S7 buoyancy and drag on every link, S9 heat, S6 blast pressure, S3 wind; behaviours only add the *reaction* (swim, flail, cover) |
+| R12 | Severing a limb is a dedicated call | | Joint breaking in the core (`StructuralEvent::JointBroken`), the multibody splits; injuries and bleeding are tone changes |
+| R13 | Crowds stepped in parallel, the same result on any thread count | A good property | Same: tier A determinism (DECISIONS #25) through the pragma_core executor |
+| R14 | Tuning sets per weapon class, per-character strength, per-behaviour overrides | Useful knobs | Same knobs, as typed assets (`ReactionProfile`, `CharacterProfile`), our own values |
+| R15 | No performance numbers in the docs | | Measured budget (§7) with a bench gate; LOD from active to passive to animated |
+
+What we keep as good ideas (ideas only): muscles as the only actuators; behaviours as small
+controllers with body-part masks; a central balancer that hands over to falling reactions; one-shot
+vs running behaviours; a takeover from animation and a hand-back; a playroom for tuning — for us an
+example app on the pragma engine, not part of this crate.
