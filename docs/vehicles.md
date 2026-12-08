@@ -2,7 +2,7 @@
 
 Status: **design**. Implementation is the vehicle track V1–V3, after the core rework (M7) and in
 parallel with the solver milestones ([roadmap](roadmap.md)). Decisions:
-[DECISIONS.md](../DECISIONS.md) #38–#40. This document supersedes S15 of [solvers.md](solvers.md).
+[DECISIONS.md](../DECISIONS.md) #38–#41. This document supersedes S15 of [solvers.md](solvers.md).
 
 ## 0. Goal
 
@@ -21,7 +21,7 @@ for engine sound and gear changes, semi-arcade tyres for easy driving).
 |---|---|---|---|---|
 | Wheel contact | one ray per wheel | sphere/cylinder cast per wheel | cylinder cast + several contact samples on rough ground | the same, plus a full wheel collider for kerbs, rocks and side impacts |
 | Suspension | spring + damper along a fixed axis | spring + damper with progressive rate, bump stops, anti-roll bars | kinematic geometry: camber/toe change with travel (curves), roll centres | linkage geometry as joints (double wishbone, MacPherson, multi-link, solid axle, de Dion), bushings as compliant joints |
-| Tyres | grip curve (lateral/longitudinal), no slip state | slip-based model with saturation and a friction ellipse for combined slip, load sensitivity | brush model with relaxation length (tyre lag), camber thrust | Magic Formula (Pacejka) with combined slip, relaxation, rolling resistance; optional pressure, temperature and wear |
+| Tyres | grip curve (lateral/longitudinal), no slip state | slip-based model with saturation and a friction ellipse for combined slip, load sensitivity | brush model with relaxation length (tyre lag), camber thrust | Magic Formula (Pacejka) with combined slip, relaxation, rolling resistance; optional pressure, temperature and wear; optional **deformable tyre** (§1.1) |
 | Engine | force at the wheels from throttle and a top speed | torque curve × throttle, rpm from wheel speed through the gear, rev limiter, engine braking | engine inertia, friction and pumping losses, idle control, stall | torque map (rpm × throttle), turbo/supercharger with lag and wastegate, fuel cut, optional electric motor and hybrid |
 | Clutch / coupling | none | ideal (rpm matched) | slipping clutch with a torque capacity | clutch with engagement curve, torque converter (lock-up) for automatics, dual clutch |
 | Gearbox | none or a speed-based "gear" for sound | automatic with shift points; manual optional | manual, sequential, automatic with shift time and torque interruption | same, with gear ratios' inertia and efficiency, shift logic per mode (eco/sport) |
@@ -30,6 +30,36 @@ for engine sound and gear changes, semi-arcade tyres for easy driving).
 | Steering | direct wheel angle | angle with speed-sensitive limit, Ackermann | Ackermann, steering ratio, self-aligning torque (for force feedback) | the same plus caster/kingpin effects, steering rack compliance |
 | Aerodynamics | none or simple downforce | drag + downforce coefficients | drag, lift per axle, ground effect (S4) | S4 panels, wind field (S3) |
 | Damage | none | deformation is visual only | wheels/suspension can break off (breakable joints) | damage changes alignment, engine and gearbox (game rules) |
+
+### 1.1 Deformable tyres (soft-body physics, DECISIONS #41)
+
+A tyre can be a **deformable body** instead of a rigid wheel with a force formula. Then it
+envelops kerbs, stones and potholes, flattens under load, bulges at the sidewall, runs flat when
+punctured, rolls off the rim and can burst. Three options, chosen per tyre like every other
+subsystem:
+
+| Option | Model | Cost (per tyre per 60 Hz step, target) | Use |
+|---|---|---|---|
+| **Visual** (any preset) | no physics: the deflection, contact patch and pressure of the active tyre model drive the render mesh (sidewall bulge, flattening, flat tyre look) | ~0 | every game that wants tyres to *look* soft |
+| **Flexible ring** (sim-lite, simulation) | a reduced model in the vehicles crate: the belt as a ring of 32–96 nodes with bending, radial and tangential sidewall stiffness and damping, lateral belt deflection, inflation pressure; the tread as brush elements on the contact nodes, so grip keeps the slip-based/Magic Formula behaviour while the patch shape and pressure distribution come from the deformation | ~5–15 µs | obstacles, kerbs, potholes, low and changing pressure, run-flat, rough off-road |
+| **Full soft body** (simulation, hero vehicles) | the tyre is a **soft body of the core** (DECISIONS #22): a volumetric or shell mesh with tread and sidewall materials, bead particles attached to the rim body, the enclosed air as a gas-pressure law, contacts through the soft-contact path, tearing for punctures and bursts, plasticity for a damaged carcass | ~100–300 µs, to be measured | close-up and hero vehicles, monster trucks, low-pressure off-road, cinematics, destruction |
+
+Design points:
+
+- **Co-rotating frame.** A tyre spins at up to ~2 000 rpm; the deformable state is solved in the
+  rim's rotating frame with centrifugal and Coriolis terms, so the solver sees small relative
+  velocities instead of fast particles, and stays stable at the tyre substep rate.
+- **Air.** Inflation pressure is a state of every tyre at every level (it changes stiffness, rolling
+  radius and grip); with deformable tyres it follows the enclosed volume (gas law), and a puncture
+  is a leak rate. A burst is a tear of the full soft body or an instant pressure loss of the ring.
+- **Same outputs.** Hub force and torque, slip, load and telemetry are the same as for rigid
+  tyres, so assists, the driveline, audio and gameplay do not care which tyre model runs.
+- **LOD and faults.** Full soft body → flexible ring → rigid tyre with distance (tier A: from
+  replicated points of interest, DECISIONS #37). A deformable tyre that diverges falls back to the
+  rigid tyre model for that vehicle and is reported (DECISIONS #36).
+- **Core additions** needed by the full soft-body option: a gas-pressure law with leak rate for
+  closed soft bodies (today: a volume-preservation constraint), soft-body solve in a moving frame,
+  attachments to a fast-rotating rigid body. Planned before V3.
 
 Levels are data: a `VehicleProfile` asset holds the vehicle's description at the highest level the
 author filled in; lower presets ignore the extra data (a simulation profile drives fine in
@@ -149,3 +179,6 @@ engine and gearbox on a planar body) later (DECISIONS #30).
 - R. Rajamani. *Vehicle Dynamics and Control.* Springer (ABS, TCS, ESC controllers).
 - J. C. Dixon. *Suspension Geometry and Computation.* Wiley.
 - V. Cossalter. *Motorcycle Dynamics.*
+- P. W. A. Zegelaar. *The Dynamic Response of Tyres to Brake Torque Variations and Road Unevennesses.* PhD thesis, TU Delft, 1998 (rigid- and flexible-ring tyre models).
+- A. J. C. Schmeitz. *A Semi-Empirical Three-Dimensional Model of the Pneumatic Tyre Rolling over Arbitrarily Uneven Road Surfaces.* PhD thesis, TU Delft, 2004.
+- M. Gipser. *FTire: a physically based application-oriented tyre model for use with detailed MBS and finite-element suspension models.* Vehicle System Dynamics 43, 2005 (the flexible-belt approach; no code or data used).

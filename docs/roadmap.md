@@ -26,8 +26,8 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 | M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
 | M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
 | V1 | veh 0.1 | Vehicles: chassis, wheel contact, suspension, semi-arcade tyres, engine curve, auto gearbox, open/locked diffs, assists, arcade preset | 📋 |
-| V2 | veh 0.2 | Vehicles: sim-lite and simulation (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
-| V3 | veh 1.0 | Vehicles: suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
+| V2 | veh 0.2 | Vehicles: flexible-ring deformable tyres, sim-lite and simulation (brush/Magic Formula, clutch, manual/sequential/DCT, LSD/viscous/Torsen, ABS/TCS/ESC), motorcycles, trailers, telemetry, audio outputs | 📋 |
+| V3 | veh 1.0 | Vehicles: full soft-body tyres, suspension linkages, tracked, off-road, boats and aircraft (with S7/S4), damage, LOD, tuning tool, 2D | 📋 |
 | C1 | char 0.1 | Characters: body, muscles, balance and stepping, pose tracking, reference harness | 📋 |
 | C2 | char 0.2 | Characters: falling, protective reach, brace, grab and hang, stairs, vehicles | 📋 |
 | C3 | char 1.0 | Characters: full behaviour set, get-up, LOD, budgets, 2D body | 📋 |
@@ -204,7 +204,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## Vehicle track (after 1.0, parallel to M8–M16)
 
-Design: [vehicles.md](vehicles.md) (DECISIONS #38–#40). Fidelity per vehicle and per subsystem;
+Design: [vehicles.md](vehicles.md) (DECISIONS #38–#41). Fidelity per vehicle and per subsystem;
 Semi-arcade is the default preset. Prerequisites in the core: batch queries (M4), multibody joints
 with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before the solver.
 
@@ -224,6 +224,7 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] Engine inertia, losses, idle, stall, turbo; clutch with slip, torque converter, manual/sequential/automatic/DCT
 - [ ] Clutch-pack LSD, viscous, Torsen, centre diffs, AWD; ABS/TCS/ESC as controllers
 - [ ] Kinematic suspension geometry (camber/toe curves, roll centres)
+- [ ] Tyre pressure as a state at every level; **Visual** tyre deformation; **flexible-ring** deformable tyres (punctures, run-flat, obstacles)
 - [ ] Motorcycles and bicycles (balance assist), trailers; telemetry; audio outputs (engine, tyres, suspension)
 
 ## V3 — Full range (veh 1.0)
@@ -233,7 +234,9 @@ with motors, breakable joints, `MaterialId` pairs (M3), an in-step stage before 
 - [ ] Boats (S7) and aircraft/helicopters (S4) on the same engine and driveline
 - [ ] Damage (breakable wheels/suspension, alignment), LOD down to kinematic paths
 - [ ] Handling-target tuning tool, test-track example; 2D vehicles
-- [ ] Tyre pressure, temperature, wear (optional)
+- [ ] Tyre temperature and wear (optional)
+- [ ] **Full soft-body tyres** (bursts, rolling off the rim); core prerequisites: gas-pressure law with leak for closed soft
+      bodies, soft-body solve in a moving frame, attachments to fast-rotating bodies
 
 ---
 
