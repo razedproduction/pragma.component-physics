@@ -1,0 +1,99 @@
+# Audit of the Rapier fork (design input, no code changed)
+
+Status: **design input for M0**. Surveyed on 2026-12-08 at `475caa3` (bevy_rapier 0.37.0,
+rapier 0.36.1). Each finding has a place in the code, why it matters for the pragma ecosystem,
+the proposed direction and the milestone that takes it ([roadmap](roadmap.md)). Nothing here has
+been measured yet: the performance items are hypotheses ranked by expected effect, and M0 builds
+the baseline that confirms or drops each of them (DECISIONS #14).
+
+## 0. What the fork is
+
+- ~80 k lines of engine code in `src/` (2D/3D × f32/f64 from one source through the `crates/*`
+  build crates), plus `src_testbed/`, examples, 4 language bindings (`bindings/c`, `python`,
+  `typescript`, `bevy_rapier`), the website, URDF/MJCF/mesh loaders — about 2 000 files.
+- Far ahead of upstream Rapier: a single **staged island solver**
+  (`src/dynamics/solver/staged_island_solver/`) with completion-gated stages and work stealing,
+  persistent islands, a quarantine for non-finite state, soft bodies (plasticity, tearing,
+  clusters, an experimental FEM solver).
+- Parallelism: `rayon` behind the `parallel` feature — 47 lines in 19 files mention it (~30
+  parallel calls: `par_iter`, `par_chunks`, `broadcast`, `in_place_scope`, `spawn`), an own
+  `rayon::ThreadPool` per pipeline (`configure_thread_pool`).
+- 312 `unsafe` occurrences (85 in `staged_island_solver/worker.rs`, 44 in `.../solve.rs`,
+  26 in `narrow_phase/solver_graph.rs`); 111 `unwrap`, 22 `expect`, 27 `panic!`/`unreachable!`
+  outside tests.
+- Dependencies are pure Rust (`parry`, `nalgebra`, `simba`, `wide`, `glamx`, `rayon`): no C/C++ in
+  the engine itself. The testbed (`kiss3d`, `egui`), the C bindings (CMake) and Python (`pyo3`)
+  are what a `cargo deny` with the ecosystem's rules would need to look at.
+
+## 1. Conflicts with the ecosystem (must change)
+
+| # | Finding | Where | Rule it breaks | Direction |
+|---|---|---|---|---|
+| E1 | Own thread pool: `rayon` global pool or `configure_thread_pool` | `pipeline/physics_pipeline/mod.rs:85-90, 222-300`; `physics_world.rs:972-1000` | "components own no threads" (pragma.core README, architecture §1) | Remove `rayon`; all parallel work through a `StepExecutor` implemented on `pragma_core::ThreadPool` (DECISIONS #5) |
+| E2 | Inside a pragma frame graph, `rayon::current_num_threads()` sees the *rayon* pool: N pragma workers + N rayon workers compete for the same cores | `solve.rs:91, 382`; every `par_iter` | one scheduler per engine | E1; worker count comes from the executor |
+| E3 | Detached `rayon::spawn` of the deferred BVH optimization, joined through an `mpsc` channel | `solve.rs:83-104`, `mod.rs:136-147` | no detached frame work; panics are errors | a `join` branch inside the step's scope (P5) |
+| E4 | `rayon::broadcast` wakes **every** pool thread for the narrow phase and waits for all of them | `narrow_phase/contacts.rs:246` | the pool is shared with ECS, audio, rendering: a worker busy with a long `Background` task stalls physics | `parallel_for` over fixed blocks (P2) |
+| E5 | Spin barrier between solver stages: 10 000 `spin_loop` then `yield_now`, never parks, never helps | `staged_island_solver/sync.rs:116-128` | help-while-wait (pragma.core architecture §3.1) | wait = run other pool work, then park (P3) |
+| E6 | Results are **not bit-identical** across worker counts: the staged-solver tests compare 2 workers against 1 with a 5 cm tolerance | `physics_pipeline/test_staged.rs:64-77` (and the two tests after it) | pragma.core: the same per-tick hash on 1, 2 and N workers, checked in CI | F1 |
+| E7 | Callback events (`&dyn EventHandler`) fed into `std::sync::mpsc`; no persist phase; no impulse, point, slip velocity or material in `CollisionEvent` | `pipeline/event_handler.rs:97-240`; `geometry/mod.rs:143` | audio's physics contract (audio `docs/physics.md` N5) | per-step event buffers as a graph resource (DECISIONS #9) |
+| E8 | No batch ray queries and no query snapshot; `QueryPipeline` borrows the live broad phase | `pipeline/query_pipeline.rs:44-560` | audio N1 (batches of 64 rays), N2 (background snapshot), N3 (acoustic filter) | DECISIONS #10 |
+| E9 | Public math is `glamx`/`nalgebra` (`Pose`, `Vector`) | `src/lib.rs` `math` module | pragma.component-math DECISIONS #20, #27 (`Isometry3` at public APIs) | DECISIONS #7, after `pragma_math` M3 |
+| E10 | Apache-2.0 code, MSRV 1.86, edition 2024, no pinned toolchain, no strict lints, `log`/`profiling` instead of `tracing`/`puffin` | `Cargo.toml` | ecosystem toolchain and lint set | DECISIONS #2, #3, #12 |
+
+## 2. What to fix
+
+Ordered by severity. "Bug" is a wrong result or a crash a user can hit; "risk" is unsoundness or a
+time bomb that has not been seen to fire.
+
+| # | Kind | Finding | Where | Direction | Milestone |
+|---|---|---|---|---|---|
+| F1 | bug (contract) | The step result depends on the number of workers (E6). Candidates for the divergence: stage batch sizes computed from `num_workers` (`staged_island_solver/mod.rs:57-58`, used in `solve.rs`/`worker.rs`), the worker clamp `num_workers.clamp(1, approx_chunks / 16)` (`init.rs:273`), the overflow chunks of bodies shared between chunks, and floating-point reductions whose association follows the claim order | `staged_island_solver/*` | Every split depends on the data only (like `Grain::Auto` in pragma.core); reductions in a fixed tree; a hash test over 1/2/4/N workers in CI. If one stage cannot be made order-free, it runs as one task | M1 |
+| F2 | risk (determinism) | Without `enhanced-determinism`, wake-ups and island joins are drained from `hashbrown` sets with a fixed hasher (`foldhash::fast::FixedState`): the order is reproducible run-to-run in one binary, but changes with the insertion history and with any `hashbrown`/`foldhash` update | `physics_pipeline/substep.rs:331-343, 400-412`; `impulse_joint_set.rs:51-53`; `multibody_joint_set.rs:62-64` | `Vec` + `sort_unstable` + `dedup` (deterministic and cheaper than `IndexSet`, P7); determinism stops being a feature | M1 |
+| F3 | risk (soundness) | Parallel chunks each create `&mut RigidBodySet` to the **whole** set from a raw pointer (`unsafe { &mut *bodies_ptr.load(..) }`), relying on disjoint handles. Several live `&mut` to one container is undefined behaviour under the Rust aliasing model even when the touched elements are disjoint; Miri flags it. The same pattern (`&mut *ctx.velocity_solver`, `&mut *awake.ptr`) recurs in the solver and soft-body writeback | `physics_pipeline/solve.rs:270-292`; `staged_island_solver/worker.rs:64, 282, 320, 387, 409`; `soft_constraint_writeback.rs`; `soft_contact_assembly*.rs` | Disjoint `&mut [T]` from `chunks_mut`/`split_at_mut`, or element-level raw pointers that never materialize a reference to the container. Each site gets a `SAFETY` proof and a budget line (DECISIONS #13); the serial path runs under Miri in CI | M2 |
+| F4 | risk (handles) | The arena has **one** generation counter for all slots, `self.generation += 1` on every removal: overflow panics in debug and wraps in release after 2^32 removals (a projectile game removing 10 k colliders/s reaches it in ~5 days of uptime); after the wrap, a stale handle can address a reused slot | `src/data/arena.rs:366` | Per-slot generation; a slot whose generation is exhausted is retired, never reused (the rule of `pragma_base::HandlePool` and `pragma_ecs`) | M2 |
+| F5 | bug (panics on user input) | Invalid input panics instead of returning an error: `insert_with_parent` with a removed parent (`expect("Parent rigid body not found.")`), `Index` impls on the sets, 14 `unwrap` in `multibody_joint_set.rs`, 7 in `multibody.rs` | `geometry/collider_set.rs:226-236`; `dynamics/joint/multibody_joint/*` | `#[non_exhaustive] PhysicsError` from every public mutating call; `Index` impls removed in favour of `get`; internal invariants become `debug_assert` + a quarantine path | M2 |
+| F6 | risk (silent wrong result) | A stale solver-body id (a solver-graph maintenance bug) is **silently** replaced: the SIMD gathers fall back to a zero/identity body for an out-of-range lane and the scatters drop the write (`aos!`/`scatter!` in `solver_body.rs:11-31`), so a body stops receiving impulses with no error. The validation that would catch it is opt-in (`solver-bounds-checks`), and the feature's comment in `crates/*/Cargo.toml` still describes `get_unchecked` gathers that no longer exist | `dynamics/solver/solver_body.rs:11-31, 64-79`; `crates/rapier3d/Cargo.toml` | Validate once per constraint generation **always** (off the per-iteration loop: one pass over the ids); an invalid id quarantines the constraint and is reported in `PhysicsFrame`; fix the stale comment | M2 |
+| F7 | risk (abort) | A panic inside the detached BVH task goes to rayon's panic handler (abort by default); the join side then `expect`s "the deferred BVH optimization task died" | `solve.rs:92-97`; `mod.rs:138-140` | E3: a `join` branch; a panic is `JobError::Panicked` → `PhysicsError::TaskPanicked` and the old tree is kept | M1 |
+| F8 | bug | Disabling a rigid body does not propagate to the multibody joints attached to it (two FIXMEs) | `pipeline/user_changes.rs:51, 165` | Propagate in `handle_user_changes_to_rigid_bodies`, with a regression test (disabled link inside an articulated chain) | M2 |
+| F9 | bug (silent) | The coupled-axes (distance) limit ignores its **min** limit: a rope/spring joint with a minimum length behaves as if it had none | `solver/joint_constraint/joint_constraint_helper.rs:244` | Implement the min side (one more unilateral row), or reject `min > 0` with an error until then | M2 |
+| F10 | risk (determinism) | User hooks (`PhysicsHooks`) run on worker threads during the parallel narrow phase; a hook with side effects becomes order-dependent | `narrow_phase/contacts.rs:186-265` | Document hooks as pure; give them a deterministic, per-pair context; the `unsync-callbacks` path (hooks on the calling thread) stays as the option for hooks that are not | M3 |
+| F11 | risk (perf cliff) | The solver waits for stages by spinning (E5): on a machine where the pool is busy with other components, spinning workers take the cores the straggler needs | `sync.rs:116-128` | P3 | M1 |
+| F12 | debt | `simd8` and `enhanced-determinism` change results; `fast-math`-style FMA contraction is kept off only by a comment in `Cargo.toml` (`glam` note) | root `Cargo.toml` | Determinism classes are explicit (DECISIONS #8); a CI job builds with `target-cpu=native` and compares the golden hashes | M1 |
+
+## 3. What to speed up (without losing functionality)
+
+Ranked by the expected effect in an engine where physics shares the pool with ECS, audio and
+rendering. "Alloc-free step" is a measurable goal: a counting global allocator in a test, as
+`pragma_graph/tests/alloc.rs` does, must see zero allocations in a warm step of a steady scene.
+
+| # | What | Where | Why it should be faster | Expected effect |
+|---|---|---|---|---|
+| P1 | **One pool** (E1/E2) | all `rayon` sites | No oversubscription: today an engine on pragma.core runs 2×N threads on N cores during the physics step. Removing the second pool removes context switches and cache thrash | Largest, in a real engine; zero in an isolated benchmark |
+| P2 | `rayon::broadcast` → `parallel_for` over 64-pair blocks | `narrow_phase/contacts.rs:240-265` | Physics no longer waits for workers busy elsewhere; idle workers join via stealing. The per-thread `Vec` of dirty edges becomes a pre-sized workspace | Removes step-time spikes under load |
+| P3 | Stage waits: help-while-wait, then park | `staged_island_solver/sync.rs:107-130` | A waiting worker runs other pool tasks (audio, ECS) instead of spinning; with the completion-gated design, a non-scheduled worker's share is already stolen, so this cannot deadlock | Frees cores for other components during the solve |
+| P4 | **Alloc-free steady-state step** | `init.rs:618` (`StageSync::new` builds a `Vec` of cursors every step); `contacts.rs:100, 218, 247, 260, 266, 295` (channel + per-thread `Vec`s + `collect` every step); `solve.rs:83-104` (channel + spawn every step); `solve.rs:278-292` (`observations` per chunk + `collect`); `substep.rs:185-222` | Reuse workspaces owned by the pipeline; reset in place | A few µs per step and no allocator contention between components |
+| P5 | Deferred BVH optimization as a `join` branch | `solve.rs:83-104` | Same overlap with the narrow phase and the solver, without a detached task, a channel and an allocation | Small; mostly F7 |
+| P6 | Events into flat per-step buffers | `event_handler.rs`, `contacts.rs` `apply_pair_transitions`, `emit_contact_force_events` | One `push` per event into a pre-sized `Vec`, sorted once; no virtual call and no channel send per event | Matters with many contacts (audio needs persist events for every touching pair) |
+| P7 | Deterministic sets without `IndexSet` | F2 sites | `Vec` + sort + dedup over a few hundred handles beats hashing and gives a fixed order | Makes determinism free |
+| P8 | Batch ray queries: packets of ≤ 64 coherent rays, BVH traversal shared per packet, chunks over `parallel_for` | new, `query_pipeline.rs` | Audio casts ~256 emitters × 1–64 rays per tick; one traversal per packet instead of per ray | Several × for audio's occlusion (measure in M4) |
+| P9 | Broad-phase pair set | `broad_phase_bvh/mod.rs:34` (`HashMap<(ColliderHandle, ColliderHandle), u32>`), `update.rs:359, 418, 591` | `pair_adjacency` already lists the pairs of each collider; a lookup in a short sorted per-collider list may beat a hash of two handles | To measure; keep only if the bench shows it |
+| P10 | Release profile `lto = "thin"`, `codegen-units = 1` | root `Cargo.toml` (commented out today) | The ecosystem's release profile; the solver is one hot crate | Typically 5–15 % on a solver-bound scene |
+| P11 | Large worlds without the f64 build | `crates/*-f64` | f64 halves the SIMD lanes. Most games need large coordinates, not f64 dynamics: f32 simulation in regions + origin rebasing, exposed as `DIsometry3` at the API (`relative_to`) | Up to 2× for large-world games that use f64 today; f64 stays for robotics |
+
+What is **not** proposed: rewriting the solver, the BVH or parry. The staged solver is already
+the fork's strongest part; it is adapted (executor, determinism, soundness), not replaced.
+
+## 4. Scope: keep, move, drop
+
+| Part | Proposal | Why |
+|---|---|---|
+| Rigid bodies, colliders, joints, multibodies, CCD, islands, quarantine | **Keep** (core) | The base set audio's contract and any game needs |
+| Character controller, ray-cast vehicle (`src/control`) | **Keep**, feature `control` | Games need them; no extra dependency |
+| Soft bodies, plasticity, tearing, clusters | **Keep**, feature `soft-bodies` | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
+| FEM solver | Keep behind `fem`, marked experimental | As today |
+| `debug-render` | Keep the line/point output (no renderer dependency); drawing goes to pragma.component-renderer | Renderer-agnostic already |
+| URDF / MJCF / mesh loaders | **Move** to their own crates in the workspace at a higher layer, publish later | Robotics, not games; they pull `roxmltree`, `urdf-rs`, `mesh-loader` |
+| `src_testbed` (kiss3d + egui) | **Drop** from the workspace (tag before removal); a headless scene runner replaces it for tests and benches; a visual testbed later on pragma.component-renderer | `kiss3d` is not an ecosystem dependency |
+| `bindings/c`, `python`, `typescript`, `bevy_rapier`, `website` | **Drop** (kept on a tag/branch) | Not part of the pragma engine; each has its own toolchain and CI |
+| 2D f64 | **Drop** unless a consumer appears | No consumer in the ecosystem survey (pragma.component-math `docs/adoption.md`) |
+| `serde-serialize` | Keep, it is how snapshots and replays work | Audio N2, network replays |
