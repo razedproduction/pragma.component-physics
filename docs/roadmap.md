@@ -1,4 +1,4 @@
-# pragma.component-physics roadmap
+# Continuum roadmap
 
 The principle, as in pragma.core and pragma.component-ecs: **measure first, then a vertical slice,
 then breadth.** Nothing changes in the engine before the baseline (M0) can prove that it did not
@@ -47,7 +47,8 @@ the next workspace minor release after it is done.
 - [x] **Owner:** soft bodies/FEM in scope from M1 (#22), website and testbed removed (#17), no upstream (#23)
 - [x] Remove `bindings/` (C, Python, TypeScript, bevy_rapier) with their CI and workspace members
 - [x] Remove `website/`, the kiss3d testbed and the example crates with their CI jobs and dependencies (DECISIONS #17)
-- [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`
+- [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`; crate descriptions under the
+      public name Continuum (DECISIONS #50)
 - [ ] `rust-toolchain.toml` 1.99.0, MSRV 1.88, release profile `lto = "thin"`, `codegen-units = 1`
 - [ ] `deny.toml`, `layers.toml`, `tools/audit_workspace.py` from pragma.core; lint ratchet with
       today's counts (DECISIONS #12); `unsafe` budget with today's counts (DECISIONS #13)
@@ -136,6 +137,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 - [ ] API review, complete rustdoc with "Integrating into an engine", MSRV and versioning policy,
       publication
+- [ ] Trademark and name search for "Continuum" before the first public release (DECISIONS #50)
 
 ---
 

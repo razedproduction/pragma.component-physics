@@ -1,10 +1,10 @@
-# pragma.component-physics
+# Continuum
 
 [![CI](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml/badge.svg)](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml)
 ![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-**pragma.component-physics** is a pure-Rust 2D and 3D physics engine for game engines and
+**Continuum** (repository `pragma.component-physics`) is a pure-Rust 2D and 3D physics engine for game engines and
 frameworks built on [pragma.core](https://github.com/razedproduction/pragma.core). It simulates
 rigid bodies, joints and articulations, soft bodies and FEM, and (after 1.0) the world around
 them: air, water, heat, destruction, vehicles and active characters. It is a reworked fork of
@@ -16,7 +16,7 @@ island or solver stops the world.
 
 ## The pragma ecosystem
 
-pragma.component-physics is a component of the **pragma** ecosystem. Every pragma component is
+Continuum is the physics component of the **pragma** ecosystem. Every pragma component is
 built on top of pragma.core and runs its work as tasks of the core's pool and frame graph, so one
 engine has one scheduler. This component owns no threads.
 
@@ -27,7 +27,7 @@ engine has one scheduler. This component owns no threads.
 | [pragma.component-rhi](https://github.com/razedproduction/pragma.component-rhi) | [`pragma_rhi`](https://crates.io/crates/pragma_rhi) | Render Hardware Interface (Vulkan, D3D12 via wgpu) |
 | [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | `pragma_renderer` | 3D and 2D renderer |
 | [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | `pragma_audio` | Spatial, physically based audio, driven by this component's events |
-| **pragma.component-physics** (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, vehicles, characters |
+| **Continuum** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, vehicles, characters |
 
 ## Status
 
@@ -138,7 +138,8 @@ body shape through profiles, not one tuned skeleton.
 
 ## Crates
 
-The target layout ([DECISIONS #44](DECISIONS.md)); today the engine crates still carry their
+Continuum is the public name; the crates keep the ecosystem's naming (`pragma_physics*`,
+[DECISIONS #50](DECISIONS.md)). The target layout ([DECISIONS #44](DECISIONS.md)); today the engine crates still carry their
 `rapier*` names, and the rest is design.
 
 | Layer | Crate | What it is | When |

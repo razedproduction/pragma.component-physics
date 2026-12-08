@@ -1,4 +1,4 @@
-# pragma.component-physics decisions
+# Continuum decisions
 
 ADR log, in the format of pragma.core. A decision changes only through a new entry with a reason
 (the old one is not deleted, it is marked "superseded by #N").
@@ -59,6 +59,7 @@ later one is marked "amended by #N" or "superseded by #N"; the open questions ar
 | 47 | Steps and commands in networked play (amends #6) | In `Strict` worlds the physics step counter is the clock: every `PhysicsCommands` entry carries the step index it applies to, and the fixed-step loop does not drop time (catching up or slowing down is the network layer's decision, through time scale commands). In `SameMachine` and `Local` worlds the accumulator may drop time as in architecture §3.3, counted in `PhysicsFrame` | Found on review: commands applied "at the next `physics.pre`" land on different steps on peers whose frames differ, and dropped time differs per machine; either desyncs a lockstep or rollback game | 2026-12-08 |
 | 48 | Batch shape casts (amends #10) | Besides batch rays, **batch shape casts** of spheres, capsules and cylinders (≤ 64 per batch, same tie rules) with an optional per-query exclusion set (the caster's own colliders). Used by vehicle wheel contact, character ground probes and grab candidates | Found on review: vehicles (#40) and characters (#32) need casts in bulk, #10 had only rays | 2026-12-08 |
 | 49 | Soft-body feature gate (amends #22) | Correction: soft bodies are **always built** today; only `fem` is a feature (`crates/rapier3d/Cargo.toml`). #22's "they stay behind the `soft-bodies` and `fem` features" is wrong for soft bodies. M0 measures what always-on soft bodies cost a world without any (binary size, compile time, per-step overhead of the soft paths in the narrow phase, islands and solver); a `soft-bodies` feature (default on) is introduced only if that cost is measurable. CI builds and tests with `fem` on and off | Found while rewriting the README: the feature named in #22 and in the architecture does not exist; gating the soft paths is a refactor of shared code and should be justified by a number | 2026-12-08 |
+| 50 | Public name (accepted) | The component's public name is **Continuum**: README, documentation titles, crate descriptions and announcements. The repository stays `pragma.component-physics`, and the crates keep the ecosystem's naming (`pragma_physics*`, #4), so the dependency graph reads the same as for every other component. Before publication: a trademark and crates.io/name search for "Continuum" in software and games, and the attribution to Rapier (#3) kept next to the name | The owner's decision of 2026-12-08: a large project with its own identity. Renaming crates would break the ecosystem's `pragma_*` convention for no technical gain | 2026-12-08 |
 
 ## Open questions (for the owner)
 
@@ -68,7 +69,7 @@ upstream contributions (#23); GPU acceleration and additional solvers after the 
 delirium-physics as the behaviour reference for ragdolls, its docs read, its code not (#31–#35);
 fault tolerance mandatory (#36), deterministic degradation (#37); vehicles with selectable
 fidelity and assists (#38–#40), deformable tyres (#41), composition per entity with optional
-editable presets (#42), simulator-grade components (#43). Review fixes on 2026-12-08: #44–#49.
+editable presets (#42), simulator-grade components (#43). Review fixes on 2026-12-08: #44–#49; public name Continuum (#50).
 
 1. **Solver priorities.** The order M8–M16 in the roadmap is a proposal (air and water force models
    first, then the GPU foundation and media). If a specific game needs, say, destruction
