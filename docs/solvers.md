@@ -78,7 +78,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S17 | **Force fields** | Point and planetary gravity, custom fields (vortex, attractor, magnets as dipoles), per-region gravity | CPU |
 | S18 | **Orbital mechanics** | N-body gravity with a symplectic integrator, patched conics for many bodies, f64 (DECISIONS #21) | CPU |
 | S19 | **Rods, hair, vegetation** | Cosserat rods (stretch, bend, twist) for cables and hair; reduced-order trees and grass bending in wind (S3) | CPU (rods), GPU (vegetation) |
-| S20 | **Active ragdolls and muscles** | Designed separately in [characters.md](characters.md) (DECISIONS #31–#34): muscles, balance, behaviours; character track C1–C3 | CPU |
+| S20 | **Active ragdolls and muscles** | Designed separately in [characters.md](characters.md) (DECISIONS #31–#35): muscles, balance, behaviours; character track C1–C3 | CPU |
 | S21 | **Modal analysis (offline)** | FEM modal analysis of shapes in the asset pipeline (audio N13) | CPU, offline tool |
 
 Out of scope: engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
