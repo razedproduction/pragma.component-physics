@@ -24,10 +24,11 @@ physics world and its per-step events through graph resources, after the step, n
 
 ```
 L5  physics_scenes, benches, tools                headless runner, golden hashes   (publish = false)
-L4  pragma_physics        facade: re-exports, features per family, pragma_core, pragma_math; prelude
+L4  pragma_physics        facade: re-exports, one feature per solver, pragma_core, pragma_math; prelude
 L3  pragma_physics_graph  FrameGraph tasks, PhysicsWorld / PhysicsFrame resources, fixed step
-L2  solver crates, pragma_physics_vehicles, pragma_physics_character     (solvers.md §6)
-L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage
+L2  solver crates                                  (solvers.md §6)
+L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage,
+                              plugin services (plugin-services.md)
     pragma_physics_gpu        kernels on pragma_rhi
 L0  pragma_physics3d      engine, dim3 + f32      ┐
     pragma_physics2d      engine, dim2 + f32      ├ one source: src/, built per dimension/precision
@@ -44,8 +45,9 @@ Features of the engine crates:
 |---|---|---|
 | `std` | ✅ | std (the pool executor needs it); without it: `alloc` + the serial executor |
 | `parallel` | ✅ | the `pragma_core` executor (otherwise only `Serial`) |
-| `control` | ✅ | kinematic character controller; ray-cast vehicle until V1 moves it to `pragma_physics_vehicles` (vehicles.md §8) |
-| `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); introduced only if the M0 measurement shows a cost for worlds without soft bodies (DECISIONS #49) |
+| `control` | ✅ | kinematic character controller, PD/PID controllers (the ray-cast vehicle is removed: vehicles are a plugin, DECISIONS #51) |
+| `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); made a feature in M2 so a game can leave them out (DECISIONS #49, #54) |
+| one per solver | — | `atmosphere`, `wind`, `aero`, `hydro`, … and `gpu`, on the facade; a switched-off solver is not compiled ([solvers.md](solvers.md) §7, DECISIONS #54) |
 | `fem` | — | experimental FEM solver (exists today) |
 | `serde` | — | snapshots and replays (named `serde-serialize` today; renamed in M0) |
 | `debug-render` | — | line/point output for a debug renderer |
@@ -91,9 +93,9 @@ The ~30 `rayon` calls (19 files) map onto five executor calls: `par_iter`/`par_c
  (queued, pre)   (quarantine)    (BVH update)  └─► BVH optimize (join branch, until the solver ends) ─────────┘
 ```
 
-Unchanged from the fork in content; what changes is how each stage runs. Vehicles and characters
-add an in-step stage (`StepStage`, DECISIONS #45) before the solver (tyres, driveline and controllers, substepped where needed),
-so their forces act in the same step ([vehicles.md](vehicles.md) §3, [characters.md](characters.md) §5):
+Unchanged from the fork in content; what changes is how each stage runs. Plugins (vehicles,
+active characters) can add an in-step stage (`StepStage`, DECISIONS #45, #52) before the solver, substepped where needed,
+so their forces act in the same step ([plugin services](plugin-services.md) §3):
 
 | Stage | Today | Target |
 |---|---|---|
@@ -152,7 +154,7 @@ pub struct PhysicsFrame {
     pub health: PhysicsHealth,              // faults, recoveries, desync_risk (fault-tolerance.md §5)
     pub capabilities: PhysicsCapabilities,  // active solvers and levels (solvers.md §5)
     pub state_hash: u64,                    // per-step hash: golden tests, network desync detection
-    // + per-crate sections when enabled: vehicle telemetry/events, character events
+    // + sections registered by plugins: their events and telemetry (plugin-services.md §3)
 }
 
 pub struct ContactEvent {
@@ -187,7 +189,7 @@ of workers. The old `EventHandler` trait survives one release as an adapter that
   shapes (rebuilt only when `geometry_version` changes) plus the dynamic colliders' poses and
   AABBs copied into a small BVH. `PhysicsSnapshot: Send + Sync + 'static`, same query API.
 - **Batch shape casts** (DECISIONS #48): spheres, capsules, cylinders, ≤ 64 per batch, with an
-  exclusion set for the caster's own colliders (wheels, character probes).
+  exclusion set for the caster's own colliders (e.g. a vehicle plugin's wheels, a character plugin's probes).
 - **Filter flags:** `ACOUSTIC` (and `ACOUSTIC_PARTIAL` for thin shapes) on colliders; a query
   filter selects them (audio N3).
 
