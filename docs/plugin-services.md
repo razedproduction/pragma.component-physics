@@ -4,7 +4,7 @@ Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
 Continuum**. They are separate **plugins**, each in its own repository named
-`pragma.plugin-<name>`: `pragma.plugin-vehicle` and `pragma.plugin-character`. Plugin support (discovery, loading, manifests,
+`pragma.plugins-<name>`: `pragma.plugins-vehicles` and `pragma.plugins-characters`. Plugin support (discovery, loading, manifests,
 versions, dependencies between plugins, enabling per project) belongs to the pragma asset
 component, not to physics (owner, 2026-12-09). This document is the physics side of that contract:
 what a physics plugin can **ask Continuum for**, and what Continuum guarantees in return.
@@ -39,9 +39,9 @@ what a physics plugin can **ask Continuum for**, and what Continuum guarantees i
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
 | Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Continuum** (this document) |
 | Every physics solver (core and additional, solvers.md) | **Continuum**, in its own code only (DECISIONS #53) |
-| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugin-vehicle` |
-| Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugin-character` |
-| Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` (§3), called by whatever hosts it |
+| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugins-vehicles` |
+| Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugins-characters` |
+| Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` or the matching `PhysicsCommands` (§3), called by whatever hosts it |
 
 What Continuum takes from the plugin host: nothing beyond calls to the public API. A plugin
 that the asset component loads ends up calling the same `register_*` functions a game would.
@@ -93,7 +93,7 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | PS-2 | **Body state reads**: pose, linear/angular velocity, point velocity, mass, centre of mass, world inertia; for rigid bodies, multibody links and soft-body nodes | exists (rigid, multibody), batched reads planned M3 | vehicles, characters |
 | PS-3 | **Force, impulse and torque at a point**, direct in a stage or through the force accumulator | exists (direct); accumulator M8 | vehicles, characters |
 | PS-4 | **Batch rays and batch shape casts** (sphere, capsule, cylinder) with per-query exclusion sets and filters; hits carry collider, body, normal, distance, `MaterialId` and user data; callable inside a stage against the step's BVH (DECISIONS #10, #48) | single queries exist; batches M4 | vehicle wheel contact; character ground probes, grab candidates |
-| PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage from the previous step and in `PhysicsFrame` | partial (events exist, per-link reports M3) | character sensing; vehicle impacts, wheel collider |
+| PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage (contact geometry from this step's narrow phase, which runs before the stage; impulses from the previous step) and in `PhysicsFrame` | partial (events exist, per-link reports M3) | character sensing; vehicle impacts, wheel collider |
 | PS-6 | **Multibodies** in reduced coordinates: generalized coordinates and velocities, link Jacobians (for J^T·F virtual forces), centre of mass and momentum of the whole multibody, armature | exists (except Jacobian access and momentum: M6) | characters; vehicle linkage suspensions, tracks |
 | PS-7 | **Joint motors with an implicit PD law**: target position and velocity, stiffness, damping and maximum force/torque per axis, changeable every step without waking cost | exists (motors); per-step changes without wake cost M2 | characters (muscles); powered joints (turrets, steering) |
 | PS-8 | **Joint limits and compliance**: swing-twist limits with softness; compliant joints (bushings, chassis flex); rope joints | partial (limits, ropes exist; soft swing-twist and compliance M6) | characters; vehicles |
@@ -139,7 +139,10 @@ at commit `342bec4`:
 - `docs/characters.md`: muscles, behaviours, the delirium-physics reference process, where we do
   better. Decisions #31–#35.
 
-These start the plugins' own repositories. The fork's ray-cast vehicle controller
+They now live in the plugins' own repositories,
+[pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) and
+[pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters), as
+`docs/design.md` with their own decision logs. The fork's ray-cast vehicle controller
 (`src/control/ray_cast_vehicle_controller.rs` and its two regression tests) is removed from the
-engine. It stays in the history as the vehicles plugin's starting point (Apache-2.0, attribution to
-Rapier).
+engine. It stays in the history as the specification for the vehicles plugin, which rewrites it against
+the services without copying code (its DECISIONS #10).

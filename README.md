@@ -29,6 +29,8 @@ engine has one scheduler. This component owns no threads.
 | [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | `pragma_renderer` | 3D and 2D renderer |
 | [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | `pragma_audio` | Spatial, physically based audio, driven by this component's events |
 | **Continuum** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, services for plugins |
+| [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | `pragma_vehicles` | Vehicles plugin on Continuum's services |
+| [pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters) | `pragma_characters` | Active characters plugin on Continuum's services |
 
 ## Status
 
@@ -128,8 +130,8 @@ component; Continuum gives plugins what they ask for on the physics side:
   disabled and reported, and the world keeps running.
 
 A plugin uses only the public API, and a missing service is added in a generic form, so a
-third-party plugin can do whatever ours do. Plugins live in `pragma.plugin-<name>` repositories
-(`pragma.plugin-vehicle`, `pragma.plugin-character`). Physics solvers are not plugins: they live
+third-party plugin can do whatever ours do. Plugins live in `pragma.plugins-<name>` repositories
+(`pragma.plugins-vehicles`, `pragma.plugins-characters`). Physics solvers are not plugins: they live
 only in this engine and are added by working on its code.
 
 ## Crates
@@ -201,5 +203,5 @@ Windows and Linux (x86_64), tested in CI. GPU solvers run on Vulkan and D3D12 th
 
 ## License
 
-[Apache-2.0](LICENSE) © 2026 razed. A reworked fork of [Rapier](https://github.com/dimforge/rapier)
+[Apache-2.0](LICENSE) © 2026 razed.production. A reworked fork of [Rapier](https://github.com/dimforge/rapier)
 © Dimforge (Apache-2.0); see [NOTICE](NOTICE). Not affiliated with or endorsed by Dimforge.

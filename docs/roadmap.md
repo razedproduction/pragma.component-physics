@@ -43,6 +43,8 @@ milestones below.
 - [x] Remove `website/`, the kiss3d testbed and the example crates with their CI jobs and dependencies (DECISIONS #17)
 - [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`; crate descriptions under the
       public name Continuum (DECISIONS #50)
+- [ ] Today's features mapped to the target set (architecture §2): `control` added, `parallel` on by
+      default, `serde-serialize` → `serde`, `profiler` → `puffin`
 - [ ] `rust-toolchain.toml` 1.99.0, MSRV 1.88, release profile `lto = "thin"`, `codegen-units = 1`
 - [ ] `deny.toml`, `layers.toml`, `tools/audit_workspace.py` from pragma.core; lint ratchet with
       today's counts (DECISIONS #12); `unsafe` budget with today's counts (DECISIONS #13)
