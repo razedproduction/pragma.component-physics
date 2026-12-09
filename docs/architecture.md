@@ -39,7 +39,7 @@ L0  pragma_physics3d      engine, dim3 + f32      ┐
 `layers.toml` lists the layers, the `unsafe` budget (L0 only, per file) and the lint ratchet
 (DECISIONS #12, #13); `tools/audit_workspace.py` checks them, as in pragma.core.
 
-Features of the engine crates:
+Features of the engine crates (the **target** set; today's features differ, see below):
 
 | Feature | Default | Enables |
 |---|---|---|
@@ -55,6 +55,19 @@ Features of the engine crates:
 | `puffin` | — | profiler scopes (as pragma.core) |
 
 `enhanced-determinism` is gone: determinism is the default (DECISIONS #8).
+
+Today's features, mapped to the target set in M0 together with the crate rename:
+
+- `control` does not exist yet: the `control` module is always built.
+- `parallel` exists but is off by default (`default = ["dim3", "f32", "std"]`).
+- `serde-serialize` becomes `serde`; `profiler` (internal timings through `web-time`) becomes
+  `puffin`.
+- `block-solver` (an experimental 2×2 block contact solve, off) stays opt-in and is its own
+  determinism class, like `simd8`.
+- `unsync-callbacks` stays: it runs hooks on the calling thread, for hooks that are not pure (audit F10).
+- `bytemuck` stays opt-in: `NoUninit` derives on plain data types such as `InteractionGroups`.
+- Development switches (`debug-disable-legitimate-fe-exceptions`, `dev-remove-slow-accessors`,
+  `solver-bounds-checks`) stay unpublished: they are not part of the public feature set.
 
 ## 3. The step
 
