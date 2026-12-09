@@ -3,11 +3,14 @@
 Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
-Continuum**. They are separate **plugins**, each in its own repository named
+Continuum**. They are separate **plugins of the pragma engine**: not extensions of Continuum alone,
+but domain logic that works in a pair with Continuum and alongside the other pragma components
+(ECS, assets, animation, input, audio, renderer, AI, editor). Each lives in its own repository named
 `pragma.plugins-<name>`: `pragma.plugins-vehicles` and `pragma.plugins-characters`. Plugin support (discovery, loading, manifests,
 versions, dependencies between plugins, enabling per project) belongs to the pragma asset
-component, not to physics (owner, 2026-12-09). This document is the physics side of that contract:
-what a physics plugin can **ask Continuum for**, and what Continuum guarantees in return.
+component, not to physics (owner, 2026-12-09). This document is only the physics side of
+their contract: what such a plugin can **ask Continuum for**, and what Continuum guarantees in
+return. What they need from the other components is agreed with those components.
 
 ## 1. Principles
 
