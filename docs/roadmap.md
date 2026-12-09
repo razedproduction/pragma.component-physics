@@ -53,7 +53,7 @@ milestones below.
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
       numbers M1 and M6 compare against; bench gate in CI
 - [ ] Cost of `libm` transcendentals (determinism by default) measured; `native-math` class decided (audit F17)
-- [ ] Cost of always-built soft bodies for worlds without them measured; `soft-bodies` feature decided (DECISIONS #49)
+- [ ] Cost of always-built soft bodies for worlds without them measured, as the baseline for the M2 `soft-bodies` feature (DECISIONS #49, #54)
 - [ ] CI: Windows + Linux, fmt, clippy (ratchet), test, doc, MSRV, deny, audit, golden hashes
 
 **Done when:** the repository builds only the pragma crates, CI is green, and the golden hashes
@@ -88,6 +88,8 @@ warm step; no bench slower than the M0 baseline beyond the gate.
       rollback on panic (F14); invariant checks and rebuild of derived structures (F15); `try_reserve`
       and capacities (F16); `PhysicsHealth`; `fault-injection` feature with the tests of §6
 - [ ] PS-7: joint motor targets, gains and torque limits changeable every step without waking cost
+- [ ] `soft-bodies` feature (default on): soft paths of the narrow phase, islands and solver gated, so a
+      game can leave soft bodies out; golden hashes of rigid scenes identical with it on and off (DECISIONS #49, #54)
 
 ## M3 — Frame graph and events (0.3.0): the vertical slice
 
@@ -160,6 +162,9 @@ machine) and a fault-injection run (DECISIONS #36).
       with substeps (PS-1), force accumulator for plugins (PS-3), fields for plugins (PS-14), `PhysicsFrame`
       sections, asset validators, registration checks (services, tier, accesses), extension isolation
       with `on_fault`; tested with Continuum's own minimal extensions and fault injection (§6)
+- [ ] One facade feature per solver and `gpu`; family crates compiled only when one of their solvers is on;
+      `solvers.toml` manifest for the engine's settings; CI: minimal, default, `all-solvers` and each feature
+      alone, `cargo tree` check of the minimal build, binary size tracked ([solvers.md](solvers.md) §7, DECISIONS #54)
 - [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28); levels in tier A
       worlds from work counts, not wall time (#37); solver isolation on faults (#36)
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)

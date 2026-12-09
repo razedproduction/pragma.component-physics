@@ -59,7 +59,7 @@ Registration rules:
 
 - A registration states the **services it requires** (§4, with a minimum version), its
   **determinism tier** (A/B/C) and what it reads and writes. Registration fails with a typed error
-  when a service is missing, the tier is not allowed in the world's sync mode (a `Strict` world
+  when a service is missing or its solver is not compiled into this build (DECISIONS #54), the tier is not allowed in the world's sync mode (a `Strict` world
   takes tier A only, DECISIONS #46), or two extensions write the same thing without a declared
   order.
 - **Order is fixed by data.** Stages run in the order (stage point, declared ordering constraints,

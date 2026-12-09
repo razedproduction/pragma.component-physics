@@ -109,6 +109,10 @@ water) and a force accumulator, never by calling each other:
 for the data-parallel solvers (grids, particles, height fields), coupled one tick late through async
 readback, with a CPU fallback for every GPU solver. The rigid-body core stays on the CPU.
 
+**Only what the game uses is compiled.** Every solver, soft bodies, FEM and the GPU paths can be
+switched off in the engine's settings; a switched-off solver is not built into the game, and the
+results of everything else stay bit-identical.
+
 ### Plugins: vehicles and active characters
 
 Vehicles and active characters are **separate plugins** in their own repositories, not part of this

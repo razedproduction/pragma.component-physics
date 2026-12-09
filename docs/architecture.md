@@ -24,7 +24,7 @@ physics world and its per-step events through graph resources, after the step, n
 
 ```
 L5  physics_scenes, benches, tools                headless runner, golden hashes   (publish = false)
-L4  pragma_physics        facade: re-exports, features per family, pragma_core, pragma_math; prelude
+L4  pragma_physics        facade: re-exports, one feature per solver, pragma_core, pragma_math; prelude
 L3  pragma_physics_graph  FrameGraph tasks, PhysicsWorld / PhysicsFrame resources, fixed step
 L2  solver crates                                  (solvers.md §6)
 L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage,
@@ -46,7 +46,8 @@ Features of the engine crates:
 | `std` | ✅ | std (the pool executor needs it); without it: `alloc` + the serial executor |
 | `parallel` | ✅ | the `pragma_core` executor (otherwise only `Serial`) |
 | `control` | ✅ | kinematic character controller, PD/PID controllers (the ray-cast vehicle is removed: vehicles are a plugin, DECISIONS #51) |
-| `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); introduced only if the M0 measurement shows a cost for worlds without soft bodies (DECISIONS #49) |
+| `soft-bodies` | ✅ | soft bodies, plasticity, tearing, clusters — **not a feature today** (always built); made a feature in M2 so a game can leave them out (DECISIONS #49, #54) |
+| one per solver | — | `atmosphere`, `wind`, `aero`, `hydro`, … and `gpu`, on the facade; a switched-off solver is not compiled ([solvers.md](solvers.md) §7, DECISIONS #54) |
 | `fem` | — | experimental FEM solver (exists today) |
 | `serde` | — | snapshots and replays (named `serde-serialize` today; renamed in M0) |
 | `debug-render` | — | line/point output for a debug renderer |

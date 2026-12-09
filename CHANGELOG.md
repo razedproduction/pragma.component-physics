@@ -9,7 +9,7 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 
 - `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins
   ask for (DECISIONS #52).
-- Design for Continuum (M0): `DECISIONS.md` (#1–#53), `docs/audit.md`, `docs/architecture.md`,
+- Design for Continuum (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,
   `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/roadmap.md`.
 - `NOTICE` with the Rapier attribution.
 

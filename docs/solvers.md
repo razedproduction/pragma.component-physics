@@ -205,7 +205,7 @@ the same solver, and runs the GPU version for presentation.
 ## 6. Crates and layers (DECISIONS #4, #44)
 
 ```
-L4  pragma_physics            facade: features per solver family
+L4  pragma_physics            facade: one feature per solver (§7)
 L3  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
 L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
@@ -221,5 +221,90 @@ L0  pragma_physics{2d,3d}[_f64]  core engine
 
 S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods extend the core (joints and multibodies); S15 and S20 are plugins
 (DECISIONS #51). S21 is a tool (`physics_tools`, unpublished).
-Each L2 crate is behind a facade feature; a game links only what it uses. L2 crates never depend
+Each solver is behind its own facade feature, and an L2 crate is compiled only when one of its solvers is on (§7); a game compiles only what it uses. L2 crates never depend
 on each other: they meet through the framework (fields, force accumulator), DECISIONS #44.
+
+## 7. Choosing solvers at build time (DECISIONS #54)
+
+A game compiles only the solvers it uses. Every solver that is not part of the rigid-body core can
+be switched off in the engine's settings, and a switched-off solver is **not compiled**: its code,
+its dependencies and its GPU kernels are absent from the game's binary.
+
+### 7.1 One Cargo feature per solver
+
+The mechanism is Cargo features. The facade `pragma_physics` has one feature per solver and
+forwards it to the crate that holds the solver. A family crate (L2) is compiled only when at least
+one of its solvers is on.
+
+| Feature | Solver | Crate | Implies |
+|---|---|---|---|
+| `soft-bodies` | soft bodies (XPBD), plasticity, tearing, clusters | engine (L0) | — |
+| `fem` | FEM, experimental | engine (L0) | — |
+| `atmosphere` | S1 | `pragma_physics_air` | — |
+| `compartments` | S2 | `pragma_physics_air` | — |
+| `wind` | S3 | `pragma_physics_air` | — |
+| `aero` | S4 | `pragma_physics_air` | — |
+| `gas` | S5 | `pragma_physics_media` | — |
+| `blast` | S6 | `pragma_physics_air` | — |
+| `hydro` | S7 | `pragma_physics_water` | — |
+| `ocean` | S8a | `pragma_physics_water` | — |
+| `shallow-water` | S8b | `pragma_physics_water` | — |
+| `liquids` | S8c | `pragma_physics_media` | — |
+| `thermal` | S9 | `pragma_physics_thermal` | — |
+| `phase-change` | S10 | `pragma_physics_thermal` | `thermal` |
+| `fracture` | S11 | `pragma_physics_destruct` | — |
+| `structural` | S12 | `pragma_physics_destruct` | `fracture` |
+| `granular` | S13 | `pragma_physics_media` | — |
+| `terrain` | S14 | its crate (§6) | — |
+| `particles` | S16 | `pragma_physics_fx` | — |
+| `force-fields` | S17 | `pragma_physics_fields` | — |
+| `orbital` | S18 | `pragma_physics_fields` | — |
+| `rods` | S19 rods, cables, hair | engine (L0) | — |
+| `vegetation` | S19 vegetation | `pragma_physics_fx` | `wind` |
+| `gpu` | GPU paths of the solvers above | `pragma_physics_gpu` | — |
+
+Rules:
+
+- **Always compiled:** the rigid-body core (bodies, colliders, joints, multibodies, CCD, islands,
+  queries, events), the framework (L1) and the plugin services. Plugins rely on them.
+- **"Implies" is only for hard dependencies**, where a solver cannot run without another (phase
+  changes need temperatures). Couplings through fields stay soft. Without `wind`, `aero` sees still
+  air; without `hydro`, `ocean` is only a surface to render and query. An absent field reads as
+  neutral, as with a solver disabled at run time (fault-tolerance §3.7).
+- **GPU is its own switch.** Without `gpu`, every solver builds only its CPU path: every GPU solver
+  has a CPU fallback at lower resolution (DECISIONS #24). Neither `pragma_physics_gpu` nor
+  `pragma_rhi` is compiled.
+- **Defaults:** `std`, `parallel`, `control`, `soft-bodies`, so an existing user of the fork keeps
+  what they have. Every additional solver is off by default. `all-solvers` turns them all on for
+  tools and the editor.
+- **S21** (offline modal analysis) is a tool, not a game feature (`physics_tools`).
+
+### 7.2 Engine settings
+
+Continuum ships a machine-readable manifest, `solvers.toml`. It lists for every solver its ID,
+name, feature, crate, implied features, the fields it reads and writes, whether it has a GPU path,
+its determinism tier, the plugin services (PS-*) and audio capabilities it backs, and its 2D
+support. The engine's project settings (editor, build configuration) read the manifest, show the
+solvers to the developer, and turn the selection into the facade's features when the game is
+built. The settings UI belongs to the engine; Continuum provides the manifest and the features. CI
+checks that the manifest matches the facade's `Cargo.toml`.
+
+### 7.3 At run time
+
+- `PhysicsCapabilities` lists the solvers compiled in and, for each, whether it is active in this
+  world. A solver that is compiled in can still be switched off per world (level 0, §5).
+- A plugin registration that needs a service backed by a solver that is not compiled in fails with a
+  typed error naming the missing feature (plugin-services.md §3). An example is PS-14 for wind.
+- Audio and gameplay read capabilities, never feature flags, so the same code works with any build.
+
+### 7.4 Guarantees and checks
+
+- **Switching solvers does not change results that do not use them.** The golden hashes of the core
+  scene suite are identical for the minimal build and the `all-solvers` build. A solver that is
+  compiled in but not added to a world costs nothing per step.
+- CI builds and tests the minimal build, the default build and `all-solvers`, and builds each
+  solver feature alone (`cargo hack --each-feature` on the facade), in 2D and 3D.
+- `cargo tree` checks that the minimal build pulls in no family crate, no `pragma_physics_gpu` and
+  no `pragma_rhi`.
+- The release binary size of the minimal and the `all-solvers` scene runner is tracked as a
+  benchmark.
