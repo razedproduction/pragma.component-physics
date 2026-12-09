@@ -8,7 +8,7 @@
 frameworks built on [pragma.core](https://github.com/razedproduction/pragma.core). It simulates
 rigid bodies, joints and articulations, soft bodies and FEM, and (after 1.0) the world around
 them: air, water, heat and destruction. Vehicles and active characters are separate
-plugins on its physics services. It is a reworked fork of
+plugins of the pragma engine that work with it and with the other components. It is a reworked fork of
 [Rapier](https://github.com/dimforge/rapier) by Dimforge.
 
 It is built to be **fast, deterministic and fault-tolerant**: the same inputs give bit-identical
@@ -117,9 +117,11 @@ results of everything else stay bit-identical.
 
 ### Plugins: vehicles and active characters
 
-Vehicles and active characters are **separate plugins** in their own repositories, not part of this
-engine ([plugin services](docs/plugin-services.md)). Plugin loading belongs to the pragma asset
-component; Continuum gives plugins what they ask for on the physics side:
+Vehicles and active characters are **separate plugins of the pragma engine** in their own
+repositories, not part of this engine. They work in a pair with Continuum and alongside the other
+pragma components: ECS, assets, animation, input, audio, renderer and AI. Plugin loading belongs to
+the pragma asset component. On the physics side, Continuum gives them what they ask for
+([plugin services](docs/plugin-services.md)):
 
 - **in-step stages**, whose forces and motor targets act in the same step, with substeps;
 - body state, forces at points, batch rays and shape casts with exclusion sets, contacts per link;
