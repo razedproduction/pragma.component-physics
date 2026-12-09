@@ -4,7 +4,7 @@ Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
 Continuum**. They are separate **plugins**, each in its own repository named
-`pragma.plugin-<name>`: `pragma.plugin-vehicle` and `pragma.plugin-character`. Plugin support (discovery, loading, manifests,
+`pragma.plugins-<name>`: `pragma.plugins-vehicles` and `pragma.plugins-characters`. Plugin support (discovery, loading, manifests,
 versions, dependencies between plugins, enabling per project) belongs to the pragma asset
 component, not to physics (owner, 2026-12-09). This document is the physics side of that contract:
 what a physics plugin can **ask Continuum for**, and what Continuum guarantees in return.
@@ -39,8 +39,8 @@ what a physics plugin can **ask Continuum for**, and what Continuum guarantees i
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
 | Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Continuum** (this document) |
 | Every physics solver (core and additional, solvers.md) | **Continuum**, in its own code only (DECISIONS #53) |
-| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugin-vehicle` |
-| Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugin-character` |
+| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugins-vehicles` |
+| Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugins-characters` |
 | Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` or the matching `PhysicsCommands` (§3), called by whatever hosts it |
 
 What Continuum takes from the plugin host: nothing beyond calls to the public API. A plugin

@@ -12,7 +12,7 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 - Design for Continuum (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,
   `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/roadmap.md`.
 - `NOTICE` with the Rapier attribution.
-- Design: solvers only in the engine, plugin repositories `pragma.plugin-<name>` (DECISIONS #53);
+- Design: solvers only in the engine, plugin repositories `pragma.plugins-<name>` (DECISIONS #53);
   solvers chosen at build time, unused ones not compiled (DECISIONS #54).
 
 ### Changed
