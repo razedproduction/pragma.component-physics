@@ -80,13 +80,11 @@ editable presets (#42), simulator-grade components (#43). Review fixes on 2026-1
 On 2026-12-09: vehicles and active characters moved out as plugins, with plugin support in the asset
 component (#51), and the physics services they use (#52); solvers stay only in the engine, plugin
 repositories are `pragma.plugins-<name>` (#53); solvers are chosen at build time and unused ones are
-not compiled (#54).
+not compiled (#54). The plugin repositories `pragma.plugins-vehicles` and `pragma.plugins-characters`
+hold the moved designs and decisions; the reference-capture question moved with the characters plugin.
 
 1. **Solver priorities.** The order M8–M16 in the roadmap is a proposal (air and water force models
    first, then the GPU foundation and media). If a specific game needs, say, destruction
    first, the order of M10–M15 can change; M8 (fields) and M9 (GPU foundation) stay first.
 2. **Shared GPU buffers with the renderer.** The interop contract (who owns the water surface and
    particle buffers) is agreed with pragma.component-renderer before M11.
-3. **Creating the plugin repositories.** When `pragma.plugins-vehicles` and `pragma.plugins-characters`
-   are created and seeded with the designs from `342bec4`; the open question on reference captures
-   (former #31–#35) moves with the character plugin.

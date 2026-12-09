@@ -139,7 +139,10 @@ at commit `342bec4`:
 - `docs/characters.md`: muscles, behaviours, the delirium-physics reference process, where we do
   better. Decisions #31–#35.
 
-These start the plugins' own repositories. The fork's ray-cast vehicle controller
+They now live in the plugins' own repositories,
+[pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) and
+[pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters), as
+`docs/design.md` with their own decision logs. The fork's ray-cast vehicle controller
 (`src/control/ray_cast_vehicle_controller.rs` and its two regression tests) is removed from the
 engine. It stays in the history as the vehicles plugin's starting point (Apache-2.0, attribution to
 Rapier).
