@@ -1,7 +1,7 @@
 # Fault tolerance
 
-Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #36, #37, #46. Applies to the core, every
-additional solver ([solvers.md](solvers.md)) and the character subsystem ([characters.md](characters.md)).
+Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #36, #37, #46, #52. Applies to the core, every
+additional solver ([solvers.md](solvers.md)) and every extension a plugin registers ([plugin-services.md](plugin-services.md)).
 
 Fault tolerance is a **mandatory property of every pragma component** (owner, 2026-12-08). For
 physics it means: **no fault in one body, island, solver, task or device stops the world, corrupts
@@ -15,7 +15,7 @@ rule belongs in pragma.core's ecosystem rules as well; this document is the phys
 | FT1 | **No panic leaves the step.** First line: no panics by construction (lints `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` driven to zero in the step, DECISIONS #12). Second line: a panic inside a task is caught by the executor and becomes `PhysicsError::TaskPanicked` with the step rolled back (§3.3). Public calls return `Result<_, PhysicsError>`. Limits, stated rather than hidden: catching needs `std` and `panic = "unwind"` (with `panic = "abort"` or the `no_std` serial executor only the first line holds); allocation failure inside an infallible API of a dependency aborts in Rust, which the capacities of §3.5 make unlikely but cannot exclude. |
 | FT2 | **No undefined behaviour on any input.** Invalid input is an error, never UB or a silent wrong result (audit F3, F5, F6). |
 | FT3 | **State stays finite and bounded.** Non-finite values are quarantined (exists today); finite but divergent motion is detected and recovered (§3.2). |
-| FT4 | **Containment.** A fault is confined to the smallest unit that holds it: body → island → solver → world. Other islands and solvers step normally. |
+| FT4 | **Containment.** A fault is confined to the smallest unit that holds it: body → island → solver or plugin extension → world. Other islands and solvers step normally. |
 | FT5 | **Deterministic recovery where the fault is deterministic.** Faults caused by the inputs (bad input, numerical divergence, a panic that the same inputs reproduce) are detected by thresholds on simulation state only and recover identically on 1 and N workers and on every replay or peer (tier A, DECISIONS #8, #25). Faults local to one machine (allocation failure, time overrun, GPU loss, a panic that is not reproducible) recover locally; in `Strict` worlds they set `desync_risk` so the network layer resyncs from a checkpoint (DECISIONS #46). |
 | FT6 | **Graceful degradation instead of failure** for resource faults: time budget, memory, GPU loss (§3.4–§3.6). |
 | FT7 | **Everything is reported.** `PhysicsHealth` in `PhysicsFrame` lists every fault, its unit, the recovery taken and counters; `tracing` events carry the details. Nothing is fixed silently. |
@@ -42,7 +42,7 @@ rule belongs in pragma.core's ecosystem rules as well; this document is the phys
 - Policies per world (`InputPolicy`): `Reject` (default) or `Sanitize` (clamp mass/inertia/scale
   to a valid range, drop non-finite forces) for games that feed physics from untrusted sources (mods,
   network). Both are deterministic.
-- Assets (meshes, convex hulls, heightfields, soft-body meshes, character profiles) are validated at
+- Assets (meshes, convex hulls, heightfields, soft-body meshes, and plugin assets through their registered validators) are validated at
   load: non-finite vertices, degenerate triangles, inverted volumes are repaired where unambiguous,
   otherwise rejected with the reason.
 
@@ -121,12 +121,15 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 - pragma_rhi has to report device loss and allow re-creating resources (added to the RHI needs list,
   solvers.md §3.4).
 
-### 3.7 Additional solvers and characters
+### 3.7 Additional solvers and plugin extensions
 
 - Each solver runs isolated as its own frame-graph task: a fault in it disables that solver (level 0)
   and its fields read as "neutral" (no wind, ambient pressure, no water), the core continues.
-- Character controllers: a fault or divergence in a behaviour drops that character to a **passive
-  ragdoll** (muscles relaxed to a safe tone), then to sleeping; the behaviour is reported.
+- Plugin extensions (in-step stages, sections, checkpoint state; DECISIONS #52): a panic, a
+  non-finite write or a divergence caused by an extension rolls the step back. Continuum disables
+  the extension, or only the offending item when the extension reports items, retries the step,
+  and reports the fault. The extension's `on_fault` hook takes the plugin's own fallback, for
+  example a passive ragdoll or a driveline reset ([plugin-services.md](plugin-services.md) §3).
 
 ## 4. Checkpoints, command log, crash notes
 
@@ -183,5 +186,5 @@ only, compiled out otherwise) provides injection points:
 
 Plus: fuzzing of the command queue (exists in the plan, M6) extended with these injections; a
 nightly **soak** (hours of random scenes with injected faults, no panic, no leak, bounded memory);
-Miri on the serial path; loom on `StageSync`. A fault-injection run is part of every solver's and
-the character track's acceptance (roadmap).
+Miri on the serial path; loom on `StageSync`. A fault-injection run is part of every solver's acceptance and of the plugin-services tests
+(roadmap; plugin-services.md §6).

@@ -4,7 +4,7 @@ Status: **design**. Work on everything here starts **after the core rework** (ro
 order is in [roadmap.md](roadmap.md) (M8–M16). Decisions: [DECISIONS.md](../DECISIONS.md) #24–#30.
 
 **Goal.** Plausible real-time simulation of almost everything a game world contains — solids,
-liquids, gases, air, heat, destruction, granular matter, vehicles — fast enough to run beside
+liquids, gases, air, heat, destruction, granular matter — fast enough to run beside
 rendering, audio and gameplay in one frame. "Plausible" is the contract, not engineering accuracy:
 each solver is the cheapest model that looks and sounds right at game scale, with quality levels
 that trade resolution for time.
@@ -21,7 +21,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 |---|---|
 | Rigid bodies, joints, multibodies, CCD | everything solid |
 | Soft bodies (XPBD), plasticity, tearing, clusters; FEM | cloth, ropes, jelly, flesh, deformable shells |
-| Character controller, ray-cast vehicle | player movement, simple cars |
+| Kinematic character controller | player movement (vehicles and active characters are plugins, [plugin-services.md](plugin-services.md)) |
 
 ### 1.2 Air and atmosphere
 
@@ -64,11 +64,11 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S13 | **Granular materials** | MPM (Drucker–Prager) for sand, snow, mud, gravel in volume — the same particle-grid core as S8c | GPU | bodies (coupling), renderer |
 | S14 | **Deformable terrain** | Height-field deformation: tracks, craters, digging, snow compaction; material layers; erosion by water from S8b optional | CPU/GPU | vehicles, S8b |
 
-### 1.7 Vehicles and mechanisms (added)
+### 1.7 Vehicles (moved out)
 
 | # | Solver | Model | Where |
 |---|---|---|---|
-| S15 | **Vehicle dynamics** | Designed separately in [vehicles.md](vehicles.md) (DECISIONS #38–#43): suspension, engine, clutch, gearbox, differentials, tyres, brakes, assists; fidelity from arcade to simulation; vehicle track V1–V3 | CPU |
+| S15 | **Vehicle dynamics** | **Moved out**: a separate plugin on the physics services (DECISIONS #51, [plugin-services.md](plugin-services.md)) | — |
 
 ### 1.8 Effects, fields, special cases (added)
 
@@ -78,7 +78,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S17 | **Force fields** | Point and planetary gravity, custom fields (vortex, attractor, magnets as dipoles), per-region gravity | CPU |
 | S18 | **Orbital mechanics** | N-body gravity with a symplectic integrator, patched conics for many bodies, f64 (DECISIONS #21) | CPU |
 | S19 | **Rods, hair, vegetation** | Cosserat rods (stretch, bend, twist) for cables and hair; reduced-order trees and grass bending in wind (S3) | CPU (rods), GPU (vegetation) |
-| S20 | **Active ragdolls and muscles** | Designed separately in [characters.md](characters.md) (DECISIONS #31–#35): muscles, balance, behaviours; character track C1–C3 | CPU |
+| S20 | **Active ragdolls and muscles** | **Moved out**: a separate plugin on the physics services (DECISIONS #51, [plugin-services.md](plugin-services.md)) | — |
 | S21 | **Modal analysis (offline)** | FEM modal analysis of shapes in the asset pipeline (audio N13) | CPU, offline tool |
 
 Out of scope: engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
@@ -104,13 +104,13 @@ Shared data between solvers goes through three channels, never by direct calls:
 | Channel | What | Who writes | Who reads |
 |---|---|---|---|
 | **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity | S1, S2, S3, S5, S8, S9 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
-| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, written once per tick from the previous tick's state and applied in every substep of the next tick (DECISIONS #45) | S4, S6, S7, S8c, S13, S17 (vehicles and characters apply their forces inside the step) | the core step |
+| **Force accumulator** | forces, impulses and torques on rigid/soft bodies, written once per tick from the previous tick's state and applied in every substep of the next tick (DECISIONS #45) | S4, S6, S7, S8c, S13, S17 (plugins with in-step stages apply their forces inside the step) | the core step |
 | **Body proxies** | poses, velocities, shapes and an SDF of the bodies other solvers collide with, uploaded once per step | the core step | S8, S13, S16 (GPU), S7 |
 
 Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
 
 ```
-fields (S1,S2,S3) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; vehicles S15 and characters S20 as in-step stages)
+fields (S1,S2,S3) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; plugin in-step stages)
      ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
      ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
 ```
@@ -210,16 +210,14 @@ L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
     pragma_physics_destruct   S11 fracture, S12 structural integrity
-    pragma_physics_vehicles   S15 vehicle dynamics (vehicles.md)
     pragma_physics_fx         S16 particles, S19 vegetation
     pragma_physics_fields     S17 force fields, S18 orbital
-    pragma_physics_character  S20 active ragdolls (characters.md)
-L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage
+L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage, plugin services
     pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
 ```
 
-S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods extend the core (joints and multibodies); S20 is the
-`pragma_physics_character` crate ([characters.md](characters.md)). S21 is a tool (`physics_tools`, unpublished).
+S14 (terrain) lives with S8b in `water` or its own crate once its scope is clear; S19 rods extend the core (joints and multibodies); S15 and S20 are plugins
+(DECISIONS #51). S21 is a tool (`physics_tools`, unpublished).
 Each L2 crate is behind a facade feature; a game links only what it uses. L2 crates never depend
 on each other: they meet through the framework (fields, force accumulator), DECISIONS #44.

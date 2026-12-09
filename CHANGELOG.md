@@ -7,9 +7,10 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 
 ### Added
 
-- Design for Continuum (M0): `DECISIONS.md` (#1–#50), `docs/audit.md`, `docs/architecture.md`,
-  `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/vehicles.md`, `docs/characters.md`,
-  `docs/roadmap.md`.
+- `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins
+  ask for (DECISIONS #52).
+- Design for Continuum (M0): `DECISIONS.md` (#1–#52), `docs/audit.md`, `docs/architecture.md`,
+  `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/roadmap.md`.
 - `NOTICE` with the Rapier attribution.
 
 ### Changed
@@ -19,6 +20,9 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 
 ### Removed
 
+- Vehicles and active characters as part of the engine: they become separate plugins (DECISIONS #51).
+  Removed `DynamicRayCastVehicleController` (`control`, 3D) with its two regression tests, and the
+  vehicles and characters design documents; both remain in the history at `342bec4`.
 - Language bindings, the website, the testbed and the examples (DECISIONS #17, #20).
 - Upstream funding file, code of conduct, logos and font.
 

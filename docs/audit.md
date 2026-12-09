@@ -21,9 +21,9 @@ the baseline that confirms or drops each of them (DECISIONS #14).
   parallel calls: `par_iter`, `par_chunks`, `broadcast`, `in_place_scope`, `spawn`), an own
   `rayon::ThreadPool` per pipeline (`configure_thread_pool`).
 - 312 lines with `unsafe` (85 in `staged_island_solver/worker.rs`, 44 in
-  `staged_island_solver/solve.rs`, 26 in `narrow_phase/solver_graph.rs`); 107 lines with
+  `staged_island_solver/solve.rs`, 26 in `narrow_phase/solver_graph.rs`); 104 lines with
   `unwrap()`, 13 with `.expect(`, 21 with `panic!`/`unreachable!` — counted by `grep` over
-  non-comment lines of non-test files (re-checked 2026-12-08). The exact baseline of the lint
+  non-comment lines of non-test files (re-checked 2026-12-08; 104 after the ray-cast vehicle left, #51). The exact baseline of the lint
   ratchet is recorded with clippy in M0 (DECISIONS #12).
 - Dependencies are pure Rust (`parry`, `nalgebra`, `simba`, `wide`, `glamx`, `rayon`): no C/C++ in
   the engine itself. The testbed (`kiss3d`, `egui`), the C bindings (CMake) and Python (`pyo3`)
@@ -106,7 +106,8 @@ the fork's strongest part; it is adapted (executor, determinism, soundness), not
 | Part | Proposal | Why |
 |---|---|---|
 | Rigid bodies, colliders, joints, multibodies, CCD, islands, quarantine | **Keep** (core) | The base set audio's contract and any game needs |
-| Character controller, ray-cast vehicle (`src/control`) | **Keep**, feature `control` | Games need them; no extra dependency |
+| Kinematic character controller, PD/PID controllers (`src/control`) | **Keep**, feature `control` | Games need them; no extra dependency |
+| Ray-cast vehicle (`src/control`) | **Removed** (DECISIONS #51); vehicles are a plugin | Domain code; kept in the history as the vehicles plugin's starting point |
 | Soft bodies, plasticity, tearing, clusters | **Keep**, in scope from M1 (DECISIONS #22); always built today, a `soft-bodies` feature only if M0 measures a cost (#49) | Audio's "advanced solvers enabled only where needed" (audio DECISIONS #41) |
 | FEM solver | Keep behind `fem`, marked experimental | As today |
 | `debug-render` | Keep the line/point output (no renderer dependency); drawing goes to pragma.component-renderer | Renderer-agnostic already |

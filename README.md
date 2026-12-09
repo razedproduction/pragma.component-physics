@@ -7,7 +7,8 @@
 **Continuum** (repository `pragma.component-physics`) is a pure-Rust 2D and 3D physics engine for game engines and
 frameworks built on [pragma.core](https://github.com/razedproduction/pragma.core). It simulates
 rigid bodies, joints and articulations, soft bodies and FEM, and (after 1.0) the world around
-them: air, water, heat, destruction, vehicles and active characters. It is a reworked fork of
+them: air, water, heat and destruction. Vehicles and active characters are separate
+plugins on its physics services. It is a reworked fork of
 [Rapier](https://github.com/dimforge/rapier) by Dimforge.
 
 It is built to be **fast, deterministic and fault-tolerant**: the same inputs give bit-identical
@@ -27,7 +28,7 @@ engine has one scheduler. This component owns no threads.
 | [pragma.component-rhi](https://github.com/razedproduction/pragma.component-rhi) | [`pragma_rhi`](https://crates.io/crates/pragma_rhi) | Render Hardware Interface (Vulkan, D3D12 via wgpu) |
 | [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | `pragma_renderer` | 3D and 2D renderer |
 | [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | `pragma_audio` | Spatial, physically based audio, driven by this component's events |
-| **Continuum** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, vehicles, characters |
+| **Continuum** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, services for plugins |
 
 ## Status
 
@@ -108,33 +109,22 @@ water) and a force accumulator, never by calling each other:
 for the data-parallel solvers (grids, particles, height fields), coupled one tick late through async
 readback, with a CPU fallback for every GPU solver. The rigid-body core stays on the CPU.
 
-### Vehicles (after 1.0)
+### Plugins: vehicles and active characters
 
-A vehicle is **composed per entity** ([vehicles](docs/vehicles.md)): the developer picks each
-component — wheels with their own contact, suspension and tyre models, engine, clutch, gearbox,
-transfer case, differentials, brakes, steering, aero, damage, each assist — and each component has
-interchangeable models, built in or the game's own:
+Vehicles and active characters are **separate plugins** in their own repositories, not part of this
+engine ([plugin services](docs/plugin-services.md)). Plugin loading belongs to the pragma asset
+component; Continuum gives plugins what they ask for on the physics side:
 
-- from a ray-cast wheel and a grip curve to linkage suspensions, Magic Formula tyres and a
-  driveline with torque converter, dual clutch, limited-slip and Torsen differentials, ABS, TCS and
-  ESC, solved implicitly inside the physics step;
-- **deformable tyres** with soft-body physics: visual, a flexible-ring model, or a full soft body
-  that envelops obstacles, runs flat and bursts;
-- semi-arcade feel through tunable **assists** on top of a consistent model, not fake physics;
-  presets (Arcade, Semi-arcade, Sim-lite, Simulation) are optional, editable templates;
-- optional simulator-grade components: tyre data fitting, track surface data, aero maps, chassis
-  flex, thermal models, a 1 kHz loop for direct-drive wheels, telemetry export;
-- cars, trucks, trailers, motorcycles, tracked and off-road vehicles, rail, boats and aircraft on
-  the same engine and driveline.
+- **in-step stages**, whose forces and motor targets act in the same step, with substeps;
+- body state, forces at points, batch rays and shape casts with exclusion sets, contacts per link;
+- multibodies with Jacobians, implicit PD motors, soft limits, breakable joints, kinematic takeover;
+- materials, fields, replicated points of interest;
+- plugin state in checkpoints and the state hash;
+- the same determinism and fault containment as built-in code: a faulting plugin is rolled back,
+  disabled and reported, and the world keeps running.
 
-### Active characters (after 1.0)
-
-Characters held up by their own muscles, not animated ([characters](docs/characters.md)): they
-balance, stagger and step, catch their fall, brace, grab ledges and hang, roll down stairs, react
-to shots, blasts and vehicles, and get up. The body is a multibody driven by stable PD muscles;
-behaviours with body-part masks and priorities run over balance, stepping, pose-tracking and
-reach controllers; typed requests in, typed events out; animation blends in both directions. Any
-body shape through profiles, not one tuned skeleton.
+A plugin uses only the public API, and a missing service is added in a generic form, so a
+third-party plugin can do whatever ours do.
 
 ## Crates
 
@@ -145,11 +135,9 @@ Continuum is the public name; the crates keep the ecosystem's naming (`pragma_ph
 | Layer | Crate | What it is | When |
 |---|---|---|---|
 | 0 | `pragma_physics3d`, `pragma_physics2d`, `pragma_physics3d_f64`, `pragma_physics2d_f64` | The engine (one source, four builds): rigid and soft bodies, joints, CCD, queries, events | M0 rename, M1–M7 |
-| 1 | `pragma_physics_framework` | `Solver`, fields, force accumulator, body proxies, in-step stages | M8 |
+| 1 | `pragma_physics_framework` | `Solver`, fields, force accumulator, body proxies, in-step stages, plugin extension points | M8 |
 | 1 | `pragma_physics_gpu` | GPU kernel library and SDFs on `pragma_rhi` | M9 |
 | 2 | `pragma_physics_air`, `_water`, `_media`, `_thermal`, `_destruct`, `_fx`, `_fields` | Additional solvers | M8–M16 |
-| 2 | `pragma_physics_vehicles` | Vehicles | V1–V4 |
-| 2 | `pragma_physics_character` | Active characters | C1–C3 |
 | 3 | `pragma_physics_graph` | Frame-graph tasks, `PhysicsWorld`, `PhysicsFrame`, fixed step | M3 |
 | 4 | `pragma_physics` | Facade: features per family, re-exports `pragma_core` and `pragma_math` | M3 |
 | 5 | scene runner, benches, tools | Golden hashes, benchmarks, tuning tools (`publish = false`) | M0 |
@@ -199,8 +187,7 @@ Windows and Linux (x86_64), tested in CI. GPU solvers run on Vulkan and D3D12 th
 - [Architecture](docs/architecture.md)
 - [Fault tolerance](docs/fault-tolerance.md)
 - [Solvers and GPU acceleration](docs/solvers.md)
-- [Vehicles](docs/vehicles.md)
-- [Active characters](docs/characters.md)
+- [Physics services for plugins](docs/plugin-services.md): what vehicles, characters and other plugins can ask for
 - [Roadmap](docs/roadmap.md)
 - [Decision log](DECISIONS.md)
 - [Changelog](CHANGELOG.md)

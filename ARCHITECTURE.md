@@ -10,4 +10,4 @@ The 2D and 3D, `f32` and `f64` versions of the engine share one code base. Here 
   ([docs/roadmap.md](docs/roadmap.md), M0).
 - **`docs/`**: the design of the pragma component: [audit](docs/audit.md), [architecture](docs/architecture.md),
   [roadmap](docs/roadmap.md), [fault tolerance](docs/fault-tolerance.md), [solvers](docs/solvers.md),
-  [characters](docs/characters.md), [vehicles](docs/vehicles.md); the decisions are in [DECISIONS.md](DECISIONS.md).
+  [plugin services](docs/plugin-services.md); the decisions are in [DECISIONS.md](DECISIONS.md).
