@@ -124,7 +124,9 @@ component; Continuum gives plugins what they ask for on the physics side:
   disabled and reported, and the world keeps running.
 
 A plugin uses only the public API, and a missing service is added in a generic form, so a
-third-party plugin can do whatever ours do.
+third-party plugin can do whatever ours do. Plugins live in `pragma.plugin-<name>` repositories
+(`pragma.plugin-vehicle`, `pragma.plugin-character`). Physics solvers are not plugins: they live
+only in this engine and are added by working on its code.
 
 ## Crates
 

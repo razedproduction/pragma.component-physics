@@ -154,7 +154,7 @@ machine) and a fault-injection run (DECISIONS #36).
 
 ## M8 — Framework, fields, air and water force models (1.1.0)
 
-- [ ] `pragma_physics_framework` (L1): `Solver` trait, `FieldSampler`, force accumulator, body proxies, `StepStage`;
+- [ ] `pragma_physics_framework` (L1): `Solver` trait (sealed, DECISIONS #53), `FieldSampler`, force accumulator, body proxies, `StepStage`;
       graph registration (DECISIONS #26, #44, #45)
 - [ ] Plugin extension points (DECISIONS #52, [plugin-services.md](plugin-services.md) §3): public `StepStage`
       with substeps (PS-1), force accumulator for plugins (PS-3), fields for plugins (PS-14), `PhysicsFrame`

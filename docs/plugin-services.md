@@ -1,9 +1,10 @@
 # Physics services for plugins
 
-Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52.
+Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
-Continuum**. They are separate **plugins**. Plugin support (discovery, loading, manifests,
+Continuum**. They are separate **plugins**, each in its own repository named
+`pragma.plugin-<name>`: `pragma.plugin-vehicle` and `pragma.plugin-character`. Plugin support (discovery, loading, manifests,
 versions, dependencies between plugins, enabling per project) belongs to the pragma asset
 component, not to physics (owner, 2026-12-09). This document is the physics side of that contract:
 what a physics plugin can **ask Continuum for**, and what Continuum guarantees in return.
@@ -12,6 +13,12 @@ what a physics plugin can **ask Continuum for**, and what Continuum guarantees i
 
 - **Continuum knows no domain.** No wheel, engine, tyre, muscle, behaviour or ragdoll type exists in
   this repository. A plugin builds them from generic services.
+- **Solvers stay in the engine** (DECISIONS #53). A plugin computes forces and targets **for its own
+  items** in its stages: tyre forces, a driveline, muscles. It never adds a solver of the world's
+  physics (fields, media, heat, destruction, constraints, integration). A new solver is added to
+  the engine code in this repository, as a crate of this workspace; the `Solver` trait is sealed
+  and cannot be implemented outside it. When a plugin needs a new physical phenomenon, the request
+  is for a solver in Continuum, not for an extension point.
 - **One-way dependency.** A plugin depends on the published Continuum API
   (`pragma_physics_framework` and the engine crates); Continuum never depends on a plugin, and builds,
   tests and ships without any.
@@ -31,8 +38,9 @@ what a physics plugin can **ask Continuum for**, and what Continuum guarantees i
 |---|---|
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
 | Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Continuum** (this document) |
-| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | vehicles plugin (own repository) |
-| Active characters: body profiles, muscles, behaviours, reference comparison | characters plugin (own repository) |
+| Every physics solver (core and additional, solvers.md) | **Continuum**, in its own code only (DECISIONS #53) |
+| Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugin-vehicle` |
+| Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugin-character` |
 | Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` (§3), called by whatever hosts it |
 
 What Continuum takes from the plugin host: nothing beyond calls to the public API. A plugin
@@ -43,7 +51,6 @@ that the asset component loads ends up calling the same `register_*` functions a
 | Extension | What it is | Used by |
 |---|---|---|
 | **In-step stage** (`StepStage`, DECISIONS #45) | Code run **inside every physics step**, before the solver, on the current state, optionally substepped (1–16×). It reads frozen body state and writes forces, impulses, motor targets and joint parameters that act **in the same step**. Its work runs as tasks of the executor, in parallel over the plugin's own items | vehicle tyres and driveline; character sensors and controllers |
-| **Field solver** (`Solver`, solvers.md §2) | A frame-graph task once per tick that reads the previous tick's state and writes fields and the force accumulator, so its forces act one tick late | plugins whose forces may lag a tick (e.g. a custom force field) |
 | **Frame section** | A typed section of `PhysicsFrame` for the plugin's events and telemetry, written by its stage and sorted like the core's events | vehicle telemetry and events; character events |
 | **Checkpoint state** (`PluginState`) | The plugin's per-world state, serialized into checkpoints and hashed into `state_hash`, so replays, rollback and desync detection cover it | every plugin with state |
 | **Asset validation** | Validators for the plugin's assets, run with the core's input policy (fault-tolerance §3.1) | `VehicleProfile`, `CharacterProfile` |

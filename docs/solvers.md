@@ -86,7 +86,9 @@ combustion, molecular or relativistic physics.
 
 ## 2. One framework for all solvers (DECISIONS #26)
 
-Every additional solver is a crate on top of the engine and plugs in the same way:
+Every additional solver is a crate **of this workspace** on top of the engine and plugs in the same
+way. Solvers live only in the physics engine (DECISIONS #53): the `Solver` trait is sealed, so a
+new solver is added by working on Continuum's code, never by a plugin:
 
 ```rust
 // Sketch.
