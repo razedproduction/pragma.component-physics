@@ -144,5 +144,5 @@ They now live in the plugins' own repositories,
 [pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters), as
 `docs/design.md` with their own decision logs. The fork's ray-cast vehicle controller
 (`src/control/ray_cast_vehicle_controller.rs` and its two regression tests) is removed from the
-engine. It stays in the history as the vehicles plugin's starting point (Apache-2.0, attribution to
-Rapier).
+engine. It stays in the history as the specification for the vehicles plugin, which rewrites it against
+the services without copying code (its DECISIONS #10).
