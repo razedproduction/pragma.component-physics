@@ -1,3 +1,4 @@
+<img width="1063" height="1063" alt="ТорнадоAsset-17@4 167x" src="https://github.com/user-attachments/assets/33538946-f3fd-4b80-94e3-ad11b9aea273" />
 # Physis
 
 [![CI](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml/badge.svg)](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml)
