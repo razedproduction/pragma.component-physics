@@ -1,10 +1,10 @@
-# Continuum
+# Physis
 
 [![CI](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml/badge.svg)](https://github.com/razedproduction/pragma.component-physics/actions/workflows/rapier-ci-build.yml)
 ![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-**Continuum** (repository `pragma.component-physics`) is a pure-Rust 2D and 3D physics engine for game engines and
+**Physis** (repository `pragma.component-physics`) is a pure-Rust 2D and 3D physics engine for game engines and
 frameworks built on [pragma.core](https://github.com/razedproduction/pragma.core). It simulates
 rigid bodies, joints and articulations, soft bodies and FEM, and (after 1.0) the world around
 them: air, water, heat and destruction. Vehicles and active characters are separate
@@ -17,7 +17,7 @@ island or solver stops the world.
 
 ## The pragma ecosystem
 
-Continuum is the physics component of the **pragma** ecosystem. Every pragma component is
+Physis is the physics component of the **pragma** ecosystem. Every pragma component is
 built on top of pragma.core and runs its work as tasks of the core's pool and frame graph, so one
 engine has one scheduler. This component owns no threads.
 
@@ -28,9 +28,9 @@ engine has one scheduler. This component owns no threads.
 | [pragma.component-rhi](https://github.com/razedproduction/pragma.component-rhi) | [`pragma_rhi`](https://crates.io/crates/pragma_rhi) | Render Hardware Interface (Vulkan, D3D12 via wgpu) |
 | [pragma.component-renderer](https://github.com/razedproduction/pragma.component-renderer) | `pragma_renderer` | 3D and 2D renderer |
 | [pragma.component-audio](https://github.com/razedproduction/pragma.component-audio) | `pragma_audio` | Spatial, physically based audio, driven by this component's events |
-| **Continuum** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, services for plugins |
-| [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | `pragma_vehicles` | Vehicles plugin on Continuum's services |
-| [pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters) | `pragma_characters` | Active characters plugin on Continuum's services |
+| **Physis** — pragma.component-physics (this repository) | `pragma_physics` | Physics: rigid and soft bodies, solvers, services for plugins |
+| **Kinesis** — [pragma.plugins-vehicles](https://github.com/razedproduction/pragma.plugins-vehicles) | `pragma_vehicles` | Vehicles plugin on Physis's services |
+| **Soma** — [pragma.plugins-characters](https://github.com/razedproduction/pragma.plugins-characters) | `pragma_characters` | Active characters plugin on Physis's services |
 
 ## Status
 
@@ -118,9 +118,9 @@ results of everything else stay bit-identical.
 ### Plugins: vehicles and active characters
 
 Vehicles and active characters are **separate plugins of the pragma engine** in their own
-repositories, not part of this engine. They work in a pair with Continuum and alongside the other
+repositories, not part of this engine. They work in a pair with Physis and alongside the other
 pragma components: ECS, assets, animation, input, audio, renderer and AI. Plugin loading belongs to
-the pragma asset component. On the physics side, Continuum gives them what they ask for
+the pragma asset component. On the physics side, Physis gives them what they ask for
 ([plugin services](docs/plugin-services.md)):
 
 - **in-step stages**, whose forces and motor targets act in the same step, with substeps;
@@ -133,13 +133,13 @@ the pragma asset component. On the physics side, Continuum gives them what they 
 
 A plugin uses only the public API, and a missing service is added in a generic form, so a
 third-party plugin can do whatever ours do. Plugins live in `pragma.plugins-<name>` repositories
-(`pragma.plugins-vehicles`, `pragma.plugins-characters`). Physics solvers are not plugins: they live
+(Kinesis in `pragma.plugins-vehicles`, Soma in `pragma.plugins-characters`). Physics solvers are not plugins: they live
 only in this engine and are added by working on its code.
 
 ## Crates
 
-Continuum is the public name; the crates keep the ecosystem's naming (`pragma_physics*`,
-[DECISIONS #50](DECISIONS.md)). The target layout ([DECISIONS #44](DECISIONS.md)); today the engine crates still carry their
+Physis (Greek φύσις, "nature") is the public name; the crates keep the ecosystem's naming
+(`pragma_physics*`, [DECISIONS #55](DECISIONS.md)). The target layout ([DECISIONS #44](DECISIONS.md)); today the engine crates still carry their
 `rapier*` names, and the rest is design.
 
 | Layer | Crate | What it is | When |

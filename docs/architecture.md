@@ -1,4 +1,4 @@
-# Continuum architecture
+# Physis architecture
 
 Status: **design (M0)**. Nothing here is implemented; the code in `src/` is still the Rapier fork
 at `475caa3`. This document covers the core (M0–M7); GPU acceleration and the additional solvers

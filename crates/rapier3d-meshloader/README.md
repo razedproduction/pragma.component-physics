@@ -8,7 +8,7 @@ library) from different file formats, see the following features list:
 - `collada`: support .dae files
 - `wavefront`: support .obj files
 
-## Part of Continuum
+## Part of Physis
 
-This crate lives in the Continuum workspace ([pragma.component-physics](../../README.md)), a reworked
+This crate lives in the Physis workspace ([pragma.component-physics](../../README.md)), a reworked
 fork of Rapier by Dimforge. See the [contribution guidelines](../../CONTRIBUTING.md).

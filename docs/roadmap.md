@@ -1,4 +1,4 @@
-# Continuum roadmap
+# Physis roadmap
 
 The principle, as in pragma.core and pragma.component-ecs: **measure first, then a vertical slice,
 then breadth.** Nothing changes in the engine before the baseline (M0) can prove that it did not
@@ -42,7 +42,7 @@ milestones below.
 - [x] Remove `bindings/` (C, Python, TypeScript, bevy_rapier) with their CI and workspace members
 - [x] Remove `website/`, the kiss3d testbed and the example crates with their CI jobs and dependencies (DECISIONS #17)
 - [ ] Rename crates (`pragma_physics3d`, …), facade skeleton, `publish = false`; crate descriptions under the
-      public name Continuum (DECISIONS #50)
+      public name Physis (DECISIONS #50)
 - [ ] Today's features mapped to the target set (architecture §2): `control` added, `parallel` on by
       default, `serde-serialize` → `serde`, `profiler` → `puffin`
 - [ ] `rust-toolchain.toml` 1.99.0, MSRV 1.88, release profile `lto = "thin"`, `codegen-units = 1`
@@ -144,7 +144,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 - [ ] API review, complete rustdoc with "Integrating into an engine", MSRV and versioning policy,
       publication
-- [ ] Trademark and name search for "Continuum" before the first public release (DECISIONS #50)
+- [ ] Trademark and name search for "Physis" before the first public release (DECISIONS #50)
 
 ---
 
@@ -163,7 +163,7 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] Plugin extension points (DECISIONS #52, [plugin-services.md](plugin-services.md) §3): public `StepStage`
       with substeps (PS-1), force accumulator for plugins (PS-3), fields for plugins (PS-14), `PhysicsFrame`
       sections, asset validators, registration checks (services, tier, accesses), extension isolation
-      with `on_fault`; tested with Continuum's own minimal extensions and fault injection (§6)
+      with `on_fault`; tested with Physis's own minimal extensions and fault injection (§6)
 - [ ] One facade feature per solver and `gpu`; family crates compiled only when one of their solvers is on;
       `solvers.toml` manifest for the engine's settings; CI: minimal, default, `all-solvers` and each feature
       alone, `cargo tree` check of the minimal build, binary size tracked ([solvers.md](solvers.md) §7, DECISIONS #54)

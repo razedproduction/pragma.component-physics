@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Continuum (pragma.component-physics) are documented here. The format follows
+All notable changes to Physis (pragma.component-physics) are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
@@ -9,7 +9,7 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 
 - `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins
   ask for (DECISIONS #52).
-- Design for Continuum (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,
+- Design for Physis (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,
   `docs/fault-tolerance.md`, `docs/solvers.md`, `docs/roadmap.md`.
 - `NOTICE` with the Rapier attribution.
 - Design: solvers only in the engine, plugin repositories `pragma.plugins-<name>` (DECISIONS #53);
@@ -17,7 +17,9 @@ All notable changes to Continuum (pragma.component-physics) are documented here.
 
 ### Changed
 
-- README rewritten for Continuum; workspace `homepage` and `repository` point to this repository.
+- Public name **Physis** (Greek φύσις, "nature") instead of Continuum, in one Greek naming line
+  with *pragma* and the plugins Soma and Kinesis (DECISIONS #55).
+- README rewritten for Physis; workspace `homepage` and `repository` point to this repository.
 - Loader crate READMEs point to this workspace instead of upstream channels.
 
 ### Removed

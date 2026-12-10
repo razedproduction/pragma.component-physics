@@ -126,7 +126,7 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 - Each solver runs isolated as its own frame-graph task: a fault in it disables that solver (level 0)
   and its fields read as "neutral" (no wind, ambient pressure, no water), the core continues.
 - Plugin extensions (in-step stages, sections, checkpoint state; DECISIONS #52): a panic, a
-  non-finite write or a divergence caused by an extension rolls the step back. Continuum disables
+  non-finite write or a divergence caused by an extension rolls the step back. Physis disables
   the extension, or only the offending item when the extension reports items, retries the step,
   and reports the fault. The extension's `on_fault` hook takes the plugin's own fallback, for
   example a passive ragdoll or a driveline reset ([plugin-services.md](plugin-services.md) §3).

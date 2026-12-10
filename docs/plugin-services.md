@@ -3,27 +3,27 @@
 Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
-Continuum**. They are separate **plugins of the pragma engine**: not extensions of Continuum alone,
-but domain logic that works in a pair with Continuum and alongside the other pragma components
+Physis**. They are separate **plugins of the pragma engine**: not extensions of Physis alone,
+but domain logic that works in a pair with Physis and alongside the other pragma components
 (ECS, assets, animation, input, audio, renderer, AI, editor). Each lives in its own repository named
 `pragma.plugins-<name>`: `pragma.plugins-vehicles` and `pragma.plugins-characters`. Plugin support (discovery, loading, manifests,
 versions, dependencies between plugins, enabling per project) belongs to the pragma asset
 component, not to physics (owner, 2026-12-09). This document is only the physics side of
-their contract: what such a plugin can **ask Continuum for**, and what Continuum guarantees in
+their contract: what such a plugin can **ask Physis for**, and what Physis guarantees in
 return. What they need from the other components is agreed with those components.
 
 ## 1. Principles
 
-- **Continuum knows no domain.** No wheel, engine, tyre, muscle, behaviour or ragdoll type exists in
+- **Physis knows no domain.** No wheel, engine, tyre, muscle, behaviour or ragdoll type exists in
   this repository. A plugin builds them from generic services.
 - **Solvers stay in the engine** (DECISIONS #53). A plugin computes forces and targets **for its own
   items** in its stages: tyre forces, a driveline, muscles. It never adds a solver of the world's
   physics (fields, media, heat, destruction, constraints, integration). A new solver is added to
   the engine code in this repository, as a crate of this workspace; the `Solver` trait is sealed
   and cannot be implemented outside it. When a plugin needs a new physical phenomenon, the request
-  is for a solver in Continuum, not for an extension point.
-- **One-way dependency.** A plugin depends on the published Continuum API
-  (`pragma_physics_framework` and the engine crates); Continuum never depends on a plugin, and builds,
+  is for a solver in Physis, not for an extension point.
+- **One-way dependency.** A plugin depends on the published Physis API
+  (`pragma_physics_framework` and the engine crates); Physis never depends on a plugin, and builds,
   tests and ships without any.
 - **Public API only.** Plugins use the same public API as a game. There are no private hooks for
   "our own" plugins, so a third-party plugin can do whatever ours can.
@@ -33,20 +33,20 @@ return. What they need from the other components is agreed with those components
   serves inflatables and balloons too, not only tyres.
 - **Same rules as the core.** What a plugin registers runs under the core's determinism rules
   (DECISIONS #8, #25, #46) and fault-tolerance guarantees ([fault-tolerance.md](fault-tolerance.md)).
-  Continuum enforces whatever it can (§3).
+  Physis enforces whatever it can (§3).
 
 ## 2. Who does what
 
 | Concern | Owner |
 |---|---|
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
-| Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Continuum** (this document) |
-| Every physics solver (core and additional, solvers.md) | **Continuum**, in its own code only (DECISIONS #53) |
+| Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Physis** (this document) |
+| Every physics solver (core and additional, solvers.md) | **Physis**, in its own code only (DECISIONS #53) |
 | Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugins-vehicles` |
 | Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugins-characters` |
 | Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` or the matching `PhysicsCommands` (§3), called by whatever hosts it |
 
-What Continuum takes from the plugin host: nothing beyond calls to the public API. A plugin
+What Physis takes from the plugin host: nothing beyond calls to the public API. A plugin
 that the asset component loads ends up calling the same `register_*` functions a game would.
 
 ## 3. Extension points
@@ -75,7 +75,7 @@ Isolation. Each registered extension is a fault unit: the containment chain beco
 body → island → extension or solver → world (FT4).
 
 - A panic, a non-finite write or a divergence caused by an extension rolls back the step (FT1).
-  Continuum then disables that extension, or only the offending item when the extension reports
+  Physis then disables that extension, or only the offending item when the extension reports
   items (one vehicle, one character), and retries the step.
 - The extension's `on_fault` hook gets the report and can take its own fallback: a character
   drops to a passive ragdoll; a vehicle's driveline is reset to rolling with the chassis.
@@ -119,17 +119,17 @@ controllers, profiles, reference comparison.
   that ships it: 1.0 (M7) for those of M2–M6, the minor release of its milestone for later ones.
   `cargo semver-checks` guards them. Before 1.0 they change with the workspace version (DECISIONS #4).
 - A service's version rises when its contract grows. A registration that asks for a newer version
-  than the running Continuum fails with a typed error, never with undefined behaviour.
+  than the running Physis fails with a typed error, never with undefined behaviour.
 - `PhysicsCapabilities` (architecture §5) lists the available services and their versions, so a
   plugin host can check a plugin before loading it.
 
 ## 6. Testing
 
-- Continuum tests every service and extension point with **minimal test extensions** of its own:
+- Physis tests every service and extension point with **minimal test extensions** of its own:
   a stage that applies a spring force, a stage that drives a PD motor, a section that records events.
   These cover determinism on 1 and N workers, checkpoint round trips with plugin state, and fault
   injection in a stage (panic, NaN, divergence → rollback, disable, report).
-- The plugins test their own behaviour against Continuum's published versions. A plugin's regression
+- The plugins test their own behaviour against Physis's published versions. A plugin's regression
   found in physics comes back as a test of the service it uses.
 
 ## 7. Where the plugin designs went

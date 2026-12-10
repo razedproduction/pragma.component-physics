@@ -88,7 +88,7 @@ combustion, molecular or relativistic physics.
 
 Every additional solver is a crate **of this workspace** on top of the engine and plugs in the same
 way. Solvers live only in the physics engine (DECISIONS #53): the `Solver` trait is sealed, so a
-new solver is added by working on Continuum's code, never by a plugin:
+new solver is added by working on Physis's code, never by a plugin:
 
 ```rust
 // Sketch.
@@ -281,12 +281,12 @@ Rules:
 
 ### 7.2 Engine settings
 
-Continuum ships a machine-readable manifest, `solvers.toml`. It lists for every solver its ID,
+Physis ships a machine-readable manifest, `solvers.toml`. It lists for every solver its ID,
 name, feature, crate, implied features, the fields it reads and writes, whether it has a GPU path,
 its determinism tier, the plugin services (PS-*) and audio capabilities it backs, and its 2D
 support. The engine's project settings (editor, build configuration) read the manifest, show the
 solvers to the developer, and turn the selection into the facade's features when the game is
-built. The settings UI belongs to the engine; Continuum provides the manifest and the features. CI
+built. The settings UI belongs to the engine; Physis provides the manifest and the features. CI
 checks that the manifest matches the facade's `Cargo.toml`.
 
 ### 7.3 At run time

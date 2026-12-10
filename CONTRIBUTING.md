@@ -1,6 +1,6 @@
 # Contributing
 
-Continuum (pragma.component-physics) is in M0: the design is written and the engine code is still
+Physis (pragma.component-physics) is in M0: the design is written and the engine code is still
 the fork's. Read the [audit](docs/audit.md), the [architecture](docs/architecture.md) and the
 [decision log](DECISIONS.md) before changing anything; a change of direction is a new entry in
 `DECISIONS.md`, not a silent edit.
