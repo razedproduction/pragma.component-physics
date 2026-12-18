@@ -97,11 +97,11 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | PS-3 | **Force, impulse and torque at a point**, direct in a stage or through the force accumulator | exists (direct); accumulator M8 | vehicles, characters |
 | PS-4 | **Batch rays and batch shape casts** (sphere, capsule, cylinder) with per-query exclusion sets and filters; hits carry collider, body, normal, distance, `MaterialId` and user data; callable inside a stage against the step's BVH (DECISIONS #10, #48) | single queries exist; batches M4 | vehicle wheel contact; character ground probes, grab candidates |
 | PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage (contact geometry from this step's narrow phase, which runs before the stage; impulses from the previous step) and in `PhysicsFrame` | partial (events exist, per-link reports M3) | character sensing; vehicle impacts, wheel collider |
-| PS-6 | **Multibodies** in reduced coordinates: generalized coordinates and velocities, link Jacobians (for J^T·F virtual forces), centre of mass and momentum of the whole multibody, armature | exists (except Jacobian access and momentum: M6) | characters; vehicle linkage suspensions, tracks |
-| PS-7 | **Joint motors with an implicit PD law**: target position and velocity, stiffness, damping and maximum force/torque per axis, changeable every step without waking cost | exists (motors); per-step changes without wake cost M2 | characters (muscles); powered joints (turrets, steering) |
+| PS-6 | **Multibodies** in reduced coordinates: generalized coordinates and velocities, link Jacobians (for J^T·F virtual forces), centre of mass and momentum of the whole multibody, armature | link Jacobians already readable after forward kinematics, whole-body aggregates and stage access pending | characters; vehicle linkage suspensions, tracks |
+| PS-7 | **Joint motors with an implicit PD law**: target position and velocity, stiffness, damping and maximum force/torque per axis, changeable every step without waking cost | [tested between steps](#motor-updates-between-steps), unreleased (M2) | characters (muscles); powered joints (turrets, steering) |
 | PS-8 | **Joint limits and compliance**: swing-twist limits with softness; compliant joints (bushings, chassis flex); rope joints | partial (limits, ropes exist; soft swing-twist and compliance M6) | characters; vehicles |
 | PS-9 | **Breakable joints** created and removed at run time, with break force/torque and `StructuralEvent::JointBroken`; multibodies split on a break | partial (joint creation exists; breaking M3) | grips and hangs; hitches; breaking wheels and suspension |
-| PS-10 | **Collision filtering** per collider and per link: groups, exclusion of a body's own parts, self-collision rules, switched at run time | exists (groups, hooks); per-multibody self-collision rules M6 | characters; vehicles |
+| PS-10 | **Collision filtering** per collider and per link: groups, exclusion of a body's own parts, self-collision rules, switched at run time | groups, hooks and a whole-multibody switch exist, link-pair rules pending M6 | characters; vehicles |
 | PS-11 | **Materials**: `MaterialId` per collider, pair table (friction, restitution), plugin data attached to a material (e.g. tyre grip per surface) | planned M3 | vehicles (surfaces); characters (slip) |
 | PS-12 | **Kinematic takeover**: set pose and velocity of a body or multibody without a snap; switch kinematic ↔ dynamic; per-body sleep and wake control | exists (partial); multibody takeover with velocities M6 | characters (animation ↔ physics); vehicle LOD swaps |
 | PS-13 | **Soft-body extensions**: gas-pressure law with leak rate for closed soft bodies, solve in a moving (co-rotating) frame, attachments to fast-rotating rigid bodies, tearing | soft bodies, attachments and tearing exist; the rest before the vehicles plugin needs deformable tyres | deformable tyres; inflatables, balloons |
@@ -112,6 +112,22 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 What the plugins do **not** need from physics, and keep to themselves: the vehicle driveline as an
 implicit 1D rotational system, tyre models, assists, presets; the character behaviour layer,
 controllers, profiles, reference comparison.
+
+### Motor updates between steps
+
+PS-7 uses the existing implicit motor rows. For a multibody, call
+`MultibodyJointSet::get_mut`, then `link_mut` with the returned link index.
+On `link.joint.data`, call `set_motor(axis, position, velocity, stiffness, damping)`
+and `set_motor_max_force(axis, cap)`. Use a free axis. The cap is a force for translation
+and a torque for rotation. A zero cap lets the joint coast under its other forces.
+
+For an impulse joint, configure the axis with `set_motor` at creation. Use
+`ImpulseJointSet::motor_mut` for later edits. This invalidates cached solver inputs
+without scheduling an island link refresh. Use `get_mut` for structural edits.
+
+An active joint uses the new inputs on the next step. A sleeping body stays asleep
+and uses the latest inputs when it wakes. Run `cargo test -p rapier3d --lib motor_`
+to check both paths. This covers host writes between steps. Stage writes still depend on PS-1.
 
 ## 5. Versions
 

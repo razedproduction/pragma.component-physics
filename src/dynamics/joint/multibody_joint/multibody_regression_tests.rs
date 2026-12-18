@@ -648,3 +648,130 @@ fn joint_friction_bounds_the_joint_force() {
         "an oversized friction bound must stay inert, not chatter: {extreme}"
     );
 }
+
+#[cfg(feature = "dim3")]
+#[test]
+fn motor_caps_are_independent_and_repeatable() -> Result<(), &'static str> {
+    fn run(_workers: usize) -> Result<Vec<u64>, &'static str> {
+        let mut world = PhysicsWorld::new();
+        world.gravity = Vector::ZERO;
+        let base = world.insert_body(RigidBodyBuilder::fixed());
+        #[cfg(feature = "parallel")]
+        world
+            .configure_thread_pool(_workers)
+            .map_err(|_| "thread pool")?;
+        // Unit angular inertia and mass 2.5 make both impulse bounds observable.
+        let (body, _) = world.insert(
+            RigidBodyBuilder::dynamic(),
+            ColliderBuilder::ball(1.0).mass(2.5),
+        );
+        let free = JointAxesMask::LIN_Y | JointAxesMask::ANG_Z;
+        let handle = world
+            .insert_multibody_joint(base, body, GenericJoint::new(!free))
+            .ok_or("missing joint")?;
+        for _ in 0..180 {
+            world.step();
+        }
+        let mut trace = Vec::new();
+        for (tick, (target, force, torque, linear, angular)) in [
+            (-1.0, 8.0, 3.0, 0.0, 0.0),
+            (1.0, 5.0, 4.0, 2.0, -4.0),
+            (-1.0, 2.5, 6.0, 1.0, 2.0),
+            (1.0, 0.0, 0.0, 1.0, 2.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (mb, id) = world
+                .multibody_joints
+                .get_mut(handle)
+                .ok_or("missing multibody")?;
+            mb.damping_mut().fill(0.0);
+            let joint = &mut mb.link_mut(id).ok_or("missing link")?.joint.data;
+            joint
+                .set_motor(JointAxis::LinY, target, 0.0, 200.0, 8.0)
+                .set_motor_max_force(JointAxis::LinY, force)
+                .set_motor(JointAxis::AngZ, 0.0, -target * 5.0, 0.0, 12.0)
+                .set_motor_max_force(JointAxis::AngZ, torque);
+            assert!(world.multibody_joints.to_wake_up.is_empty());
+            if tick == 1 {
+                world
+                    .bodies
+                    .get_mut(body)
+                    .ok_or("missing body")?
+                    .wake_up(true);
+            }
+            world.step();
+            let link = world.bodies.get(body).ok_or("missing body")?;
+            assert_eq!(link.is_sleeping(), tick == 0);
+            let (mb, _) = world
+                .multibody_joints
+                .get(handle)
+                .ok_or("missing multibody")?;
+            let rates = mb.generalized_velocity();
+            let [v, w] = rates.as_slice() else {
+                return Err("expected two free axes");
+            };
+            let dt = world.integration_parameters.dt;
+            assert!((*v - linear * dt).abs() < 1e-5, "{tick}: {v}");
+            assert!((*w - angular * dt).abs() < 1e-5, "{tick}: {w}");
+            for value in [*v, *w, link.translation().y, link.rotation().z] {
+                trace.push(value.to_bits() as u64);
+            }
+        }
+        Ok(trace)
+    }
+    assert_eq!(run(1)?, run(4)?);
+    Ok(())
+}
+
+#[cfg(feature = "dim3")]
+#[test]
+fn motor_gains_change_the_next_unsaturated_step() -> Result<(), &'static str> {
+    let mut world = PhysicsWorld::new();
+    world.gravity = Vector::ZERO;
+    world.integration_parameters.num_solver_iterations = 1;
+    let base = world.insert_body(RigidBodyBuilder::fixed());
+    let (body, _) = world.insert(
+        RigidBodyBuilder::dynamic(),
+        ColliderBuilder::ball(1.0).mass(2.5),
+    );
+    let handle = world
+        .insert_multibody_joint(base, body, RevoluteJointBuilder::new(Vector::X))
+        .ok_or("missing joint")?;
+    world.step();
+    let dt = world.integration_parameters.dt;
+    let (mut q, mut v) = (0.0, 0.0);
+    for (pos, vel, kp, kd) in [
+        (0.25, 0.0, 24.0, 3.0),
+        (0.0, -0.5, 0.0, 20.0),
+        (-0.1, 0.3, 60.0, 5.0),
+    ] {
+        let (mb, id) = world
+            .multibody_joints
+            .get_mut(handle)
+            .ok_or("missing multibody")?;
+        mb.damping_mut().fill(0.0);
+        mb.link_mut(id)
+            .ok_or("missing link")?
+            .joint
+            .data
+            .set_motor(JointAxis::AngX, pos, vel, kp, kd)
+            .set_motor_max_force(JointAxis::AngX, 100.0);
+        world.step();
+        // One implicit step with unit inertia and no passive forces.
+        let gain = kd + dt * kp;
+        v = (v + dt * (kp * (pos - q) + gain * vel)) / (1.0 + dt * gain);
+        q += dt * v;
+        let (mb, _) = world
+            .multibody_joints
+            .get(handle)
+            .ok_or("missing multibody")?;
+        let rates = mb.generalized_velocity();
+        let [speed] = rates.as_slice() else {
+            return Err("expected one free axis");
+        };
+        assert!((*speed - v).abs() < 1e-5, "{speed} vs {v}");
+    }
+    Ok(())
+}

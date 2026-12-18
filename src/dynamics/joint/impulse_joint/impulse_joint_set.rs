@@ -7,7 +7,8 @@ use crate::geometry::{InteractionGraph, RigidBodyGraphIndex, TemporaryInteractio
 use crate::data::Coarena;
 use crate::data::arena::Arena;
 use crate::dynamics::{
-    GenericJoint, ImpulseJointHandle, IslandManager, RigidBodyHandle, RigidBodySet,
+    GenericJoint, ImpulseJointHandle, IslandManager, JointAxis, JointMotor, RigidBodyHandle,
+    RigidBodySet,
 };
 
 pub(crate) type JointIndex = usize;
@@ -257,6 +258,41 @@ impl ImpulseJointSet {
             }
         }
         joint
+    }
+
+    /// Edits an enabled motor without waking either body or updating island links.
+    ///
+    /// Configure the axis with [`GenericJoint::set_motor`] before insertion.
+    /// Returns `None` for a stale handle or an axis without a motor.
+    /// Leave the accumulated impulse intact when changing targets, gains or the cap.
+    ///
+    /// ```
+    /// # use rapier3d::prelude::*;
+    /// # fn drive(joints: &mut ImpulseJointSet, handle: ImpulseJointHandle) {
+    /// if let Some(motor) = joints.motor_mut(handle, JointAxis::AngX) {
+    ///     motor.target_pos = 0.4;
+    ///     motor.target_vel = 0.0;
+    ///     motor.stiffness = 80.0;
+    ///     motor.damping = 12.0;
+    ///     motor.max_force = 3.0;
+    /// }
+    /// # }
+    /// ```
+    pub fn motor_mut(
+        &mut self,
+        handle: ImpulseJointHandle,
+        axis: JointAxis,
+    ) -> Option<&mut JointMotor> {
+        self.get(handle)?.data.motor(axis)?;
+        // Staged builders cache motor parameters, even when the row layout stays the same.
+        self.bump_assembly_epoch();
+        let id = self.joint_ids.get(handle.0)?;
+        self.joint_graph
+            .graph
+            .edge_weight_mut(*id)?
+            .data
+            .motors
+            .get_mut(axis as usize)
     }
 
     /// Gets a joint by index without knowing the generation (advanced/unsafe).
@@ -724,5 +760,76 @@ impl ImpulseJointSet {
         }
 
         deleted
+    }
+}
+
+#[cfg(all(test, feature = "dim3"))]
+mod tests {
+    use crate::prelude::*;
+
+    #[test]
+    fn motor_edits_refresh_cached_rows_without_island_work() -> Result<(), &'static str> {
+        let mut world = PhysicsWorld::new();
+        world.gravity = Vector::ZERO;
+        let base = world.insert_body(RigidBodyBuilder::fixed());
+        let (body, _) = world.insert(
+            RigidBodyBuilder::dynamic(),
+            ColliderBuilder::ball(1.0).mass(2.5),
+        );
+        let handle = world.insert_impulse_joint(
+            base,
+            body,
+            RevoluteJointBuilder::new(Vector::X).motor_velocity(0.0, 1.0),
+        );
+        for _ in 0..180 {
+            world.step();
+        }
+        let axis = JointAxis::AngX;
+        assert!(
+            world
+                .impulse_joints
+                .motor_mut(handle, JointAxis::LinX)
+                .is_none()
+        );
+        for (tick, (pos, vel, kp, kd, cap, expected)) in [
+            (-0.5, 0.0, 100.0, 4.0, 2.0, 0.0),
+            (0.5, 0.0, 200.0, 8.0, 3.0, 3.0),
+            (0.0, -5.0, 0.0, 12.0, 1.0, 2.0),
+            (0.5, 1.0, 400.0, 10.0, 0.0, 2.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let joints = &mut world.impulse_joints;
+            let motor = joints.motor_mut(handle, axis).ok_or("missing motor")?;
+            motor.target_pos = pos;
+            motor.target_vel = vel;
+            motor.stiffness = kp;
+            motor.damping = kd;
+            motor.max_force = cap;
+            assert!(joints.to_wake_up.is_empty());
+            assert!(joints.modified_joints.is_empty() && !joints.all_joints_modified);
+            if tick == 1 {
+                world
+                    .bodies
+                    .get_mut(body)
+                    .ok_or("missing body")?
+                    .wake_up(true);
+            }
+            world.step();
+            let link = world.bodies.get(body).ok_or("missing body")?;
+            assert_eq!(link.is_sleeping(), tick == 0);
+            let speed = link.angvel().x;
+            assert!(
+                (speed - expected * world.integration_parameters.dt).abs() < 1e-5,
+                "{tick}: {speed}"
+            );
+        }
+        let joints = &mut world.impulse_joints;
+        joints.remove(handle, false);
+        let epoch = joints.assembly_epoch;
+        assert!(joints.motor_mut(handle, axis).is_none());
+        assert_eq!(epoch, joints.assembly_epoch);
+        Ok(())
     }
 }

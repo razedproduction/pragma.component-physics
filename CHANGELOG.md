@@ -7,6 +7,8 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- `ImpulseJointSet::motor_mut` edits an existing motor without queuing a wake or an island link refresh.
+  Regression tests cover both joint families ([PS-7](docs/plugin-services.md#motor-updates-between-steps)).
 - `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins
   ask for (DECISIONS #52).
 - Design for Physis (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,

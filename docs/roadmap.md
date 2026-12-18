@@ -93,6 +93,32 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 - [ ] `soft-bodies` feature (default on): soft paths of the narrow phase, islands and solver gated, so a
       game can leave soft bodies out; golden hashes of rigid scenes identical with it on and off (DECISIONS #49, #54)
 
+### PS-7 preparation, 2026-12-18
+
+Changes since `3ac070a6` add [`ImpulseJointSet::motor_mut`](plugin-services.md#motor-updates-between-steps)
+and exercise the existing multibody setters. The new method leaves island links alone.
+It still invalidates staged builders because they copy motor parameters. No solver,
+snapshot format or golden file changed.
+
+On Windows x64, `cargo test -p rapier3d --lib motor_` passed with default features
+and with `--features parallel,enhanced-determinism`. The latter compares the bits of
+the link pose and generalized velocities on one and four workers. Cases cover a sleeping
+joint, explicit wake, unsaturated gains, separate force and torque caps, reversal and
+zero effort. The impulse joint test also checks the wake and island refresh queues.
+
+On Rust 1.99.0, `./run-ci-checks.sh` and `cargo test -p rapier3d --features fem`
+passed, including native parity, snapshot and SIMD goldens. The script skipped
+WebAssembly because `wasm32-wasip1` was absent. Linux and hosted CI remain unverified.
+The separate `cargo +1.88 check --locked -p rapier3d --lib` stopped at dependency
+selection. The local resolution includes nalgebra 0.35.0 (Rust 1.89), ordered-float
+5.5.1 and wide 1.8.0 (Rust 1.90). The fork does not track Cargo.lock.
+
+PS-7 remains unreleased. Test same-step delivery through PS-1 when the stage exists.
+Before PS-2 batches link reads, check final velocity writeback. In the staged solver,
+`integrate_multibody_positions` skips the last link velocity refresh and the final
+writeback copies generalized speeds only. On a driven hinge, the rigid body's angular
+velocity can still reflect the previous substep.
+
 ## M3 — Frame graph and events (0.3.0): the vertical slice
 
 - [ ] `pragma_physics_graph`: `physics.pre/step/events` tasks, `PhysicsCommands`, `PhysicsWorld`,
