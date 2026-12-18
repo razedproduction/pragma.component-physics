@@ -140,7 +140,8 @@ impl VelocitySolver {
             multibody.velocities.copy_from(&solver_vels);
             multibody.integrate(params.dt);
             multibody.forward_kinematics(bodies, false);
-            multibody.update_rigid_bodies_internal(bodies, !is_last_substep, true, false);
+            // Final velocity writeback needs both centres of mass at the new pose.
+            multibody.update_rigid_bodies_internal(bodies, true, true, false);
 
             if !is_last_substep {
                 multibody.update_velocities(bodies);

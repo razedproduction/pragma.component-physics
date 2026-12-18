@@ -327,7 +327,7 @@ pub struct RigidBodyMassProps {
     pub world_com: Vector,
     /// The inverse mass taking into account translation locking.
     pub effective_inv_mass: Vector,
-    /// The square-root of the world-space inverse angular inertia tensor of the rigid-body,
+    /// The world-space inverse angular inertia tensor of the rigid-body,
     /// taking into account rotation locking.
     pub effective_world_inv_inertia: AngularInertia,
     /// The local mass properties of the rigid-body.
@@ -389,8 +389,7 @@ impl RigidBodyMassProps {
         self.effective_inv_mass.map(crate::utils::inv)
     }
 
-    /// The square root of the effective world-space angular inertia (that takes the potential rotation locking into account) of
-    /// this rigid-body.
+    /// The world-space angular inertia about the centre of mass, accounting for locked axes.
     #[must_use]
     pub fn effective_angular_inertia(&self) -> AngularInertia {
         #[allow(unused_mut)] // mut needed in 3D.

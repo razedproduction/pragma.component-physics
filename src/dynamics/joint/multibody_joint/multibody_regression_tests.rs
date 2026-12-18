@@ -775,3 +775,121 @@ fn motor_gains_change_the_next_unsaturated_step() -> Result<(), &'static str> {
     }
     Ok(())
 }
+
+#[cfg(feature = "dim3")]
+#[test]
+fn final_hinge_speed_includes_the_last_substep() -> Result<(), &'static str> {
+    for substeps in [1, 4] {
+        let mut world = PhysicsWorld::new();
+        world.gravity = Vector::ZERO;
+        world.integration_parameters.num_solver_iterations = substeps;
+        let base = world.insert_body(RigidBodyBuilder::fixed());
+        let (body, _) = world.insert(
+            RigidBodyBuilder::dynamic(),
+            ColliderBuilder::ball(1.0).mass(2.5),
+        );
+        let hinge = RevoluteJointBuilder::new(Vector::X)
+            .motor_velocity(5.0, 12.0)
+            .motor_max_force(3.0);
+        let handle = world
+            .insert_multibody_joint(base, body, hinge)
+            .ok_or("missing hinge")?;
+        world
+            .multibody_joints
+            .get_mut(handle)
+            .ok_or("missing hinge")?
+            .0
+            .damping_mut()
+            .fill(0.0);
+        world.step();
+
+        let (mb, id) = world.multibody_joints.get(handle).ok_or("missing hinge")?;
+        let rates = mb.joint_velocity(mb.link(id).ok_or("missing link")?);
+        let [speed] = rates.as_slice() else {
+            return Err("expected one hinge axis");
+        };
+        // Unit inertia and a saturated motor give a known impulse.
+        assert!((*speed - 3.0 * world.integration_parameters.dt).abs() < 1e-5);
+        let link = world.bodies.get(body).ok_or("missing body")?;
+        assert_eq!(link.angvel(), Vector::X * *speed, "{substeps} substeps");
+    }
+    Ok(())
+}
+
+#[cfg(feature = "dim3")]
+#[test]
+fn final_link_velocities_on_a_moving_base() -> Result<(), &'static str> {
+    fn run(_workers: usize, substeps: usize) -> Result<Vec<u64>, &'static str> {
+        let mut world = PhysicsWorld::new();
+        #[cfg(feature = "parallel")]
+        world
+            .configure_thread_pool(_workers)
+            .map_err(|_| "thread pool")?;
+        world.integration_parameters.num_solver_iterations = substeps;
+        let (base, _) = world.insert(
+            RigidBodyBuilder::dynamic().rotation(Vector::Z * 0.6),
+            ColliderBuilder::ball(0.3).mass(3.0),
+        );
+        let (body, _) = world.insert(
+            RigidBodyBuilder::dynamic(),
+            ColliderBuilder::ball(0.2)
+                .translation(Vector::Z * 0.25)
+                .mass(1.0),
+        );
+        let hinge = RevoluteJointBuilder::new(Vector::Y)
+            .local_anchor1(Vector::X)
+            .local_anchor2(-Vector::X)
+            .motor_velocity(5.0, 12.0)
+            .motor_max_force(2.0);
+        let handle = world
+            .insert_multibody_joint(base, body, hinge)
+            .ok_or("missing hinge")?;
+        let (mb, _) = world
+            .multibody_joints
+            .get_mut(handle)
+            .ok_or("missing hinge")?;
+        mb.forward_kinematics(&world.bodies, true);
+        mb.generalized_velocity_mut()
+            .copy_from_slice(&[0.3, -0.5, 0.7, 1.0, 0.5, -1.5, 0.0]);
+        let mut trace = Vec::new();
+        for _ in 0..8 {
+            world.step();
+            let (mb, _) = world.multibody_joints.get(handle).ok_or("missing hinge")?;
+            let rates = mb.generalized_velocity();
+            let [vx, vy, vz, wx, wy, wz, speed] = rates.as_slice() else {
+                return Err("expected a free base and a hinge");
+            };
+            let root = world.bodies.get(base).ok_or("missing base")?;
+            let link = world.bodies.get(body).ok_or("missing link")?;
+            let v = Vector::new(*vx, *vy, *vz);
+            let w = Vector::new(*wx, *wy, *wz);
+            assert_eq!(root.linvel(), v);
+            assert_eq!(root.angvel(), w);
+            assert!(speed.abs() > 1e-4);
+            // The two anchors share a velocity. The hinge rate is relative
+            // to the parent, along its local Y axis.
+            let anchor = *root.position() * Vector::X;
+            let anchor_v = v + w.cross(anchor - root.center_of_mass());
+            let angular = w + *root.rotation() * Vector::Y * *speed;
+            let velocity = |point| anchor_v + angular.cross(point - anchor);
+            let tip = *link.position() * Vector::Z;
+            assert!((link.angvel() - angular).length() < 1e-5);
+            assert!((link.linvel() - velocity(link.center_of_mass())).length() < 1e-5);
+            assert!((link.velocity_at_point(tip) - velocity(tip)).length() < 1e-5);
+            for vector in [
+                root.linvel(),
+                root.angvel(),
+                link.linvel(),
+                link.angvel(),
+                link.velocity_at_point(tip),
+            ] {
+                trace.extend(vector.to_array().map(|x| x.to_bits() as u64));
+            }
+        }
+        Ok(trace)
+    }
+    for substeps in [1, 4] {
+        assert_eq!(run(1, substeps)?, run(4, substeps)?);
+    }
+    Ok(())
+}
