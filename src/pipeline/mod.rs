@@ -2,6 +2,10 @@
 
 #[cfg(feature = "alloc")]
 pub use collision_pipeline::CollisionPipeline;
+#[cfg(feature = "alloc")]
+pub use contact_reports::{
+    ContactPhase, ContactPoint, ContactReport, ContactReports, ContactSide, ContactTickError,
+};
 pub use event_handler::ActiveEvents;
 #[cfg(all(feature = "std", feature = "alloc"))]
 pub use event_handler::ChannelEventCollector;
@@ -29,6 +33,8 @@ pub use self::debug_render_pipeline::{
 
 #[cfg(feature = "alloc")]
 mod collision_pipeline;
+#[cfg(feature = "alloc")]
+mod contact_reports;
 mod event_handler;
 #[cfg(feature = "alloc")]
 mod physics_hooks;

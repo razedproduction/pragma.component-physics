@@ -96,7 +96,7 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | PS-2 | **Body state reads**: pose, linear/angular velocity, point velocity, mass, centre of mass, world inertia; for rigid bodies, multibody links and soft-body nodes | [body and link batches between steps](#body-reads-between-steps), unreleased (M3). Node batches and stage access pending | vehicles, characters |
 | PS-3 | **Force, impulse and torque at a point**, direct in a stage or through the force accumulator | exists (direct); accumulator M8 | vehicles, characters |
 | PS-4 | **Batch rays and batch shape casts** (sphere, capsule, cylinder) with per-query exclusion sets and filters; hits carry collider, body, normal, distance, `MaterialId` and user data; callable inside a stage against the step's BVH (DECISIONS #10, #48) | single queries exist; batches M4 | vehicle wheel contact; character ground probes, grab candidates |
-| PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage (contact geometry from this step's narrow phase, which runs before the stage; impulses from the previous step) and in `PhysicsFrame` | partial (events exist, per-link reports M3) | character sensing; vehicle impacts, wheel collider |
+| PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage (contact geometry from this step's narrow phase, which runs before the stage; impulses from the previous step) and in `PhysicsFrame` | [host reports between steps](#contact-reports-between-steps), unreleased (M3). Stage and frame access pending | character sensing; vehicle impacts, wheel collider |
 | PS-6 | **Multibodies** in reduced coordinates: generalized coordinates and velocities, link Jacobians (for J^T·F virtual forces), centre of mass and momentum of the whole multibody, armature | link Jacobians already readable after forward kinematics, whole-body aggregates and stage access pending | characters; vehicle linkage suspensions, tracks |
 | PS-7 | **Joint motors with an implicit PD law**: target position and velocity, stiffness, damping and maximum force/torque per axis, changeable every step without waking cost | [tested between steps](#motor-updates-between-steps), unreleased (M2) | characters (muscles); powered joints (turrets, steering) |
 | PS-8 | **Joint limits and compliance**: swing-twist limits with softness; compliant joints (bushings, chassis flex); rope joints | partial (limits, ropes exist; soft swing-twist and compliance M6) | characters; vehicles |
@@ -131,6 +131,41 @@ For a hinge, `Multibody::joint_velocity(link)` gives a scalar rate relative to
 the parent. Rotate the hinge axis into world space, multiply by that rate and
 add the parent's angular velocity to get the link's angular velocity. The two
 anchors share the same point velocity.
+
+### Contact reports between steps
+
+Keep one `ContactReports::default()` per world. Call `reports.capture(&world, tick)?`
+immediately after each `world.step()`, before editing the world. The host supplies the
+first tick and increments it by one per step. A gap, repeat or reversal returns
+`ContactTickError` and leaves the previous capture intact. Start a new history when
+restoring a snapshot. Capture reads the narrow phase without enabling callbacks.
+
+Use `reports.for_collider(handle)` or `reports.for_body(link.rigid_body_handle())`.
+The latter includes every collider on that link. Both queries scan the same sorted
+pairs. The lower collider handle comes first in the sort key, then the higher one,
+then their parent handles. Each handle compares by slot and generation. Within a pair,
+`points()` follows the solver's manifold and point order.
+
+- `side` is the requested endpoint. Each endpoint carries its collider, optional
+  parent and `ColliderMaterial` before combination. PS-11 will supply `MaterialId`.
+- `point` and `other_point` are the two solver anchors in world space at the completed
+  poses. The normal points from the other side toward the requested side. Querying the
+  opposite side swaps the points and negates the normal.
+- A pair begins with its first active solver point, persists across changes to its
+  points and ends once with no points. An end preserves the old endpoints. Reparenting
+  or reusing a slot starts a separate history. Predictive contacts count. Check the
+  separation and load before treating a point as support. Sensor intersections and
+  soft contact candidates are outside this read.
+- `solved_impulse` is the point's normal impulse magnitude in N·s from the completed
+  solve. A skipped solve (sleep, filtering or zero duration) gives `None`.
+  `previous_normal_impulse` sums those magnitudes for the pair at tick minus one.
+  It is absent on begin and after a skipped solve. Point indices are local to one solve.
+
+Only the final CCD substep is visible. This host read cannot reconstruct intermediate
+impacts or the tick totals required by `PhysicsFrame`. The future PS-1 stage at tick
+*t* needs geometry directly after narrow phase at *t* and impulses from *t − 1*.
+It cannot use the completed poses at *t* or any impulse solved at *t*. PS-16 must
+supply the step clock. Stage access and frame publication remain open.
 
 ### Motor updates between steps
 

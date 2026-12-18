@@ -168,6 +168,29 @@ passed all 89 tests, including PS-7. The moving-base test compares eight steps
 bit for bit on one and four workers with one and four solver substeps.
 Linux and hosted CI remain unverified.
 
+### PS-5 preparation, 2026-12-18
+
+Since `c4f7b4d9`, the host can read [contact reports](plugin-services.md#contact-reports-between-steps)
+by collider or link. `ContactReports` reuses the solver's selected manifolds, point
+indices and world anchor conversion. Capture owns its history and runs only on request.
+It changes neither the solver nor the snapshot format.
+
+Run `cargo test -p rapier3d --test contact_reports --features parallel,enhanced-determinism`.
+Two links slide independently on a fixed base. Lowering one support and returning it
+tests loss and reacquisition while the other link stays loaded. The test compares
+point, normal and impulse bits on one and four workers. Other cases cover slot reuse,
+reparenting, tick errors, sleeping contacts, solver filters and a zero-length step.
+
+On Windows x64 with Rust 1.99.0, all five contact tests and 89 library tests
+passed with `parallel,enhanced-determinism`, including the PS-2 and PS-7 regressions.
+`./run-ci-checks.sh` and `cargo test -p rapier3d --features fem` passed. The native
+and WASI snapshot digests, parallel path and SIMD goldens stayed unchanged.
+Linux and hosted CI remain unverified.
+
+PS-5 remains unreleased. The stage still needs current geometry before the solve
+(PS-1), material IDs (PS-11) and the step clock (PS-16). The frame needs its own
+event collection across substeps.
+
 ## M4 — Queries (0.4.0)
 
 - [ ] Batch rays (`RayBatch`/`HitBatch`, ≤ 64, deterministic ties); batch shape casts with exclusion sets (DECISIONS #48)
