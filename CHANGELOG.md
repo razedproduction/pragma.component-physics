@@ -18,6 +18,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
   for M16 (DECISIONS #60).
 - Design: weather solver S22 with clouds, rain, snow, storms and lightning, planned for M10
   (DECISIONS #59).
+- [PS-5](docs/plugin-services.md#contact-reports-between-steps) reports contacts by collider or body, including multibody links, after each step.
 - [PS-2](docs/plugin-services.md#body-reads-between-steps) reads bodies and multibody links in request order with `RigidBodySet::get_many`.
 - `ImpulseJointSet::motor_mut` edits an existing motor without queuing a wake or an island link refresh.
   Regression tests cover both joint families ([PS-7](docs/plugin-services.md#motor-updates-between-steps)).
