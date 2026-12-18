@@ -93,7 +93,7 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | ID | Service | Status | Needed by |
 |---|---|---|---|
 | PS-1 | **In-step stages** with substeps; frozen-state reads; writes that act in the same step | planned, M8 framework (the stage point exists inside the pipeline from M3) | vehicles, characters |
-| PS-2 | **Body state reads**: pose, linear/angular velocity, point velocity, mass, centre of mass, world inertia; for rigid bodies, multibody links and soft-body nodes | exists (rigid, multibody), batched reads planned M3 | vehicles, characters |
+| PS-2 | **Body state reads**: pose, linear/angular velocity, point velocity, mass, centre of mass, world inertia; for rigid bodies, multibody links and soft-body nodes | [body and link batches between steps](#body-reads-between-steps), unreleased (M3). Node batches and stage access pending | vehicles, characters |
 | PS-3 | **Force, impulse and torque at a point**, direct in a stage or through the force accumulator | exists (direct); accumulator M8 | vehicles, characters |
 | PS-4 | **Batch rays and batch shape casts** (sphere, capsule, cylinder) with per-query exclusion sets and filters; hits carry collider, body, normal, distance, `MaterialId` and user data; callable inside a stage against the step's BVH (DECISIONS #10, #48) | single queries exist; batches M4 | vehicle wheel contact; character ground probes, grab candidates |
 | PS-5 | **Contacts per collider and per multibody link**: points, normal, impulse, material, phase, tick; readable inside a stage (contact geometry from this step's narrow phase, which runs before the stage; impulses from the previous step) and in `PhysicsFrame` | partial (events exist, per-link reports M3) | character sensing; vehicle impacts, wheel collider |
@@ -112,6 +112,25 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 What the plugins do **not** need from physics, and keep to themselves: the vehicle driveline as an
 implicit 1D rotational system, tyre models, assists, presets; the character behaviour layer,
 controllers, profiles, reference comparison.
+
+### Body reads between steps
+
+Pass a slice of `RigidBodyHandle` values to `world.bodies.get_many(&handles)`.
+For a multibody link, use `link.rigid_body_handle()`. The iterator borrows the
+set and allocates nothing. Each request yields one `Option<&RigidBody>` in order.
+Duplicates repeat the body. An invalid or stale handle yields `None`, even after
+slot reuse. Removing a joint alone leaves a surviving body's handle valid.
+
+After `world.step()`, read `position()`, `center_of_mass()`, `linvel()` and `angvel()`
+in world space. Linear velocity is measured at the centre of mass. Pass a world
+point to `velocity_at_point(point)`. Use `mass()` and
+`mass_properties().effective_angular_inertia()` for mass and world inertia
+about the centre of mass. The latter accounts for rotation locks.
+
+For a hinge, `Multibody::joint_velocity(link)` gives a scalar rate relative to
+the parent. Rotate the hinge axis into world space, multiply by that rate and
+add the parent's angular velocity to get the link's angular velocity. The two
+anchors share the same point velocity.
 
 ### Motor updates between steps
 

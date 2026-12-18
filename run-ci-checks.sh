@@ -121,7 +121,8 @@ print_success "Snapshot portability (2D)"
 # since neither is needed for the rest of this script; CI's `wasm-determinism` job always
 # runs it.
 if rustup target list --installed | grep -q '^wasm32-wasip1$' && command -v node > /dev/null; then
-    export CARGO_TARGET_WASM32_WASIP1_RUNNER="node $(pwd)/.github/scripts/run-wasi.mjs"
+    # Cargo passes this path directly to Node. Git Bash's /e/... paths only work inside MSYS.
+    export CARGO_TARGET_WASM32_WASIP1_RUNNER="node $(node -p 'process.cwd()')/.github/scripts/run-wasi.mjs"
     print_step "Running snapshot portability test (3D, wasm32-wasip1)..."
     cargo test -p rapier3d --release --features enhanced-determinism,serde-serialize --target wasm32-wasip1 --test snapshot_portability || print_error "Snapshot portability (3D, wasm32)"
     print_success "Snapshot portability (3D, wasm32)"

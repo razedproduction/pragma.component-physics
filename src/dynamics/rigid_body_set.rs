@@ -287,6 +287,21 @@ impl RigidBodySet {
         self.bodies.get(handle.0)
     }
 
+    /// Reads bodies and multibody links in request order without allocating.
+    ///
+    /// Each handle yields one result, including duplicates. An invalid or
+    /// removed handle yields `None` even if another body now occupies its slot.
+    /// For a link, pass [`MultibodyLink::rigid_body_handle`](crate::dynamics::MultibodyLink::rigid_body_handle).
+    ///
+    /// After a step, [`RigidBody::linvel`] is the world velocity of the centre
+    /// of mass. Use [`RigidBody::velocity_at_point`] for a world-space point.
+    pub fn get_many(
+        &self,
+        handles: &[RigidBodyHandle],
+    ) -> impl ExactSizeIterator<Item = Option<&RigidBody>> + DoubleEndedIterator {
+        handles.iter().map(|&handle| self.get(handle))
+    }
+
     /// Gets a mutable reference to the rigid body with the given handle.
     ///
     /// Returns `None` if the handle is invalid or the body was removed.
@@ -461,4 +476,44 @@ impl IndexMut<RigidBodyHandle> for RigidBodySet {
         self.modified_bodies.push_once(handle, rb);
         rb
     }
+}
+
+#[test]
+fn get_many_preserves_slots_after_removal() -> Result<(), &'static str> {
+    use crate::prelude::*;
+
+    let mut world = PhysicsWorld::new();
+    let base = world.insert_body(RigidBodyBuilder::fixed());
+    let child = world.insert_body(RigidBodyBuilder::dynamic());
+    let joint = world
+        .insert_multibody_joint(base, child, FixedJointBuilder::new())
+        .ok_or("missing joint")?;
+    let (mb, id) = world
+        .multibody_joints
+        .get(joint)
+        .ok_or("missing multibody")?;
+    let link = mb.link(id).ok_or("missing link")?.rigid_body_handle();
+    let old = world.insert_body(RigidBodyBuilder::fixed());
+    world.remove_body(old).ok_or("missing body")?;
+    let new = world.insert_body(RigidBodyBuilder::dynamic());
+    assert_eq!(old.into_raw_parts().0, new.into_raw_parts().0);
+    assert_ne!(old, new);
+
+    let bodies = &world.bodies;
+    assert_eq!(bodies.get_many(&[]).len(), 0);
+    let handles = [link, old, new, RigidBodyHandle::invalid(), base, link];
+    let batch = bodies.get_many(&handles);
+    assert_eq!(batch.len(), handles.len());
+    for (result, expected) in
+        batch.zip([Some(child), None, Some(new), None, Some(base), Some(child)])
+    {
+        match expected {
+            Some(handle) => assert!(core::ptr::eq(
+                result.ok_or("lost a live body")?,
+                bodies.get(handle).ok_or("missing body")?,
+            )),
+            None => assert!(result.is_none()),
+        }
+    }
+    Ok(())
 }

@@ -1235,7 +1235,11 @@ impl Multibody {
         i
     }
 
-    /// The generalized velocity at the multibody_joint of the given link.
+    /// The generalized rates of this link's joint.
+    ///
+    /// A hinge has one rate about its joint axis relative to its parent.
+    /// For the link's absolute angular velocity in world space, read
+    /// [`RigidBody::angvel`] on the body identified by [`MultibodyLink::rigid_body_handle`].
     #[inline]
     pub fn joint_velocity(&self, link: &MultibodyLink) -> DVectorView<'_, Real> {
         let ndofs = link.joint().ndofs();

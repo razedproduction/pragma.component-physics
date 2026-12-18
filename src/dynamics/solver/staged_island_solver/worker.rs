@@ -1022,8 +1022,15 @@ pub(super) unsafe fn run_worker(ctx: &SharedCtx, worker_id: usize) {
         stage = sync.sync(stage, all_island_bodies.end);
 
         if worker_id == 0 && ctx.has_multibodies {
-            let vs = unsafe { &mut *ctx.velocity_solver };
-            let multibodies = unsafe { &mut *ctx.multibodies };
+            // SAFETY: the barrier above ends all parallel body writes. Only
+            // worker 0 accesses these sets during multibody writeback.
+            let (vs, multibodies, bodies) = unsafe {
+                (
+                    &*ctx.velocity_solver,
+                    &mut *ctx.multibodies,
+                    &mut *ctx.bodies,
+                )
+            };
             for link in &vs.multibody_roots {
                 let multibody = multibodies
                     .get_multibody_mut_internal(link.multibody)
@@ -1032,6 +1039,8 @@ pub(super) unsafe fn run_worker(ctx: &SharedCtx, worker_id: usize) {
                     .generic_solver_vels
                     .rows(multibody.solver_id as usize, multibody.ndofs());
                 multibody.velocities.copy_from(&solver_vels);
+                // Stabilization can change the rates after position integration.
+                multibody.update_velocities(bodies);
             }
         }
         // No sync after the multibody-velocity writeback: nothing follows, and

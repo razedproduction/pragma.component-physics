@@ -114,10 +114,6 @@ selection. The local resolution includes nalgebra 0.35.0 (Rust 1.89), ordered-fl
 5.5.1 and wide 1.8.0 (Rust 1.90). The fork does not track Cargo.lock.
 
 PS-7 remains unreleased. Test same-step delivery through PS-1 when the stage exists.
-Before PS-2 batches link reads, check final velocity writeback. In the staged solver,
-`integrate_multibody_positions` skips the last link velocity refresh and the final
-writeback copies generalized speeds only. On a driven hinge, the rigid body's angular
-velocity can still reflect the previous substep.
 
 ## M3 — Frame graph and events (0.3.0): the vertical slice
 
@@ -136,6 +132,41 @@ velocity can still reflect the previous substep.
       per-extension generator (PS-16)
 - [ ] **Slice:** an example (L3) — pragma.core pool + frame graph + physics + a stub of audio's
       `audio.physics` reading contact events; its per-tick hash is the same on 1 and N workers
+
+### PS-2 preparation, 2026-12-18
+
+At `8e78249c` a driven hinge reached 0.050000004 rad/s. The link reported zero
+with one solver substep and 0.0375 with four. The staged solver skipped the last
+link refresh and copied only the generalized rates after stabilization. It now
+updates the centres of mass at the final pose and derives the world velocities
+from those final rates. The link reports 0.050000004 in both cases.
+
+Run `cargo test -p rapier3d --lib final_` for the hinge and a moving, rotating base
+with an offset link centre. Run `cargo test -p rapier3d --lib get_many` for the
+[batch contract](plugin-services.md#body-reads-between-steps). PS-2 remains
+unreleased. Soft-body node batches and PS-1 stage access are still open.
+
+**Snapshot review.** The previous builds reproduced both original portability
+digests. Comparing the serialized worlds after each of the 60 steps found changes
+only in `RigidBody::vels` and the cached `MultibodyLink::joint_velocity` of the
+six moving links. Poses, generalized rates and the snapshot layout stayed the same.
+The new digests agree on Windows x64 and `wasm32-wasip1` under Node 26.13.0.
+
+| Scene | Size in bytes | Changed bytes at step 60 | Previous FNV-1a | New FNV-1a |
+|---|---:|---:|---|---|
+| 2D | 90,574 | 81 | `3019f8f067c5e643` | `fd73eacc4ba40007` |
+| 3D | 488,334 | 184 | `3f5eac53ad075243` | `a7d746b012519af0` |
+
+On Windows x64 with Rust 1.99.0, `./run-ci-checks.sh` and
+`cargo test -p rapier3d --features fem` passed. The script asks Node for its
+working directory so the WASI runner also works under Git Bash. Parallel path
+and SIMD goldens stayed unchanged. Cargo still warns that two dependencies
+write documentation to `xml/index.html`.
+
+`cargo test -p rapier3d --lib --features parallel,enhanced-determinism`
+passed all 89 tests, including PS-7. The moving-base test compares eight steps
+bit for bit on one and four workers with one and four solver substeps.
+Linux and hosted CI remain unverified.
 
 ## M4 — Queries (0.4.0)
 
