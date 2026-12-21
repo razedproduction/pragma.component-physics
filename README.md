@@ -170,13 +170,17 @@ Soft bodies are always built today; the experimental FEM solver is behind a feat
 cargo test -p rapier3d --features fem
 ```
 
-The minimum supported Rust version is 1.88, the same as the rest of the ecosystem; the toolchain
-is pinned to 1.99.0 in M0. See [CONTRIBUTING.md](CONTRIBUTING.md).
+The target minimum supported Rust version is 1.88, the same as the rest of the ecosystem, with
+the toolchain pinned to 1.99.0. Both arrive with M0; the manifest still declares 1.86. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Reliability
 
 The rules of pragma.core, introduced with a ratchet (today's counts may only go down) and checked
 in CI from M0:
+
+> **Status.** M0 is in progress ([roadmap](docs/roadmap.md)). These rules are its target, not yet
+> enforced: the workspace has no `layers.toml`, `[unsafe_budget]` or audit script, and the
+> inherited Rapier code keeps its unbudgeted `unsafe` until M0 records the baseline.
 
 - **Pure Rust.** No C/C++ compiled into the dependency tree (`cargo deny`, `tools/audit_workspace.py`).
 - **No panics in the library.** `unwrap`/`expect`/`panic!`/unchecked indexing are denied by lints,
