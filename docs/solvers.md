@@ -33,6 +33,7 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S4 | **Aerodynamics** (owner) | Per-body: drag and lift from shape coefficients, Magnus effect; **surface panels** for wings, sails, fins, control surfaces (lift/drag curves per panel, stall); **blade-element** rotors and propellers; ground effect | CPU | rigid bodies (forces), vehicles, projectiles |
 | S5 | **Gas and smoke dynamics** (added) | Sparse Eulerian grid (stable fluids, MacCormack advection, vorticity confinement), density, temperature, buoyancy of hot gas | GPU | fire (S9), visuals, wind (S3) locally |
 | S6 | **Blast waves** (added) | Explosions as a pressure front: overpressure and impulse vs distance (Friedlander), occlusion by geometry via the compartment graph (S2) and rays; impulses on bodies, breaks (S11) | CPU | rigid bodies, destruction, audio |
+| S22 | **Weather** (owner) | Moist air on a coarse grid: humidity carried by the wind, clouds where the air saturates, rain and snow, convective storms, lightning events, gust fronts (§1.9) | CPU | S1, S3, S8b, S9, S14, S16, renderer clouds, audio, gameplay |
 
 ### 1.3 Water and liquids
 
@@ -81,7 +82,55 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S20 | **Active ragdolls and muscles** | **Moved out**: a separate plugin on the physics services (DECISIONS #51, [plugin-services.md](plugin-services.md)) | — |
 | S21 | **Modal analysis (offline)** | FEM modal analysis of shapes in the asset pipeline (audio N13) | CPU, offline tool |
 
-Out of scope: engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
+### 1.9 Weather (S22, DECISIONS #59)
+
+S1 describes the air and S3 moves it. S22 decides what the weather is: where clouds form, where it
+rains, when a storm breaks. It aims at believable weather a player can fly through or shelter from,
+not at a forecast.
+
+**Model.** A horizontal grid of coarse cells (kilometres) with a few vertical layers per region.
+Each step carries humidity, temperature and cloud water with the wind, condenses water where the
+air is saturated, evaporates it where it is not, and lets grown clouds rain out. The air temperature
+decides between rain and snow. Warm moist air under cold air starts a storm cell with an updraft,
+heavy rain, a gust front and lightning. Pressure systems and fronts are inputs, authored or
+generated from a seed. Storm cells are parametrized: the grid does not resolve single clouds.
+
+**Levels** (§5):
+
+| Level | What runs |
+|---|---|
+| 0 | off: S1 and S3 keep their configured values |
+| 1 | authored weather: presets (clear, broken clouds, overcast, rain, snow, storm) and timed transitions, no grid |
+| 2 | the grid: clouds form, drift, rain out and dissolve |
+| 3 | level 2 with storm cells, lightning, gust fronts and the heat released by condensation |
+
+The game can force the weather at any level, for a whole region or a part of it: a scripted storm
+must not depend on the simulation's mood.
+
+**Rate and determinism.** Weather changes over seconds and minutes, so the grid steps once every
+fixed number of ticks, with the cells split over the ticks between. Tier A: the CPU, a seeded
+generator, no wall clock. The state is part of the snapshot.
+
+**Outputs:**
+
+| Output | Reader |
+|---|---|
+| Weather parameters of a region (temperature, humidity, pressure offset) | S1, which stays the only writer of the air fields |
+| Large-scale wind changes, updrafts and gust fronts | S3, which stays the only writer of the wind field |
+| Precipitation field: rate and kind (rain, snow) | S8b (water source), S9 (cooling, putting fires out), S14 (snow cover), S16, audio, gameplay |
+| Cloud map per region: coverage, type, density, base and top height | the renderer, as data in `PhysicsFrame`; no GPU buffer is needed at this size |
+| Lightning events: time, path end points, energy | renderer, audio (thunder after the travel time of sound), S9 (ignition), gameplay |
+
+S1 and S3 read S22's result of the previous weather step, so there is no cycle inside a tick. Every
+coupling except S1 is soft: without `wind` clouds stay in place, without `shallow-water` rain leaves
+no puddles, and without a renderer that draws clouds the fields still work. The renderer also draws
+clouds without S22, from its own settings.
+
+**Limits.** Fog is a cloud whose base is at the ground. Drops and flakes the player sees are
+particles (S16 or the renderer), not S22. Tornadoes and hurricanes are authored volumes in S3 that
+S22 can place. Smoke and gas near the player are S5. 2D games use level 1.
+
+Out of scope: weather forecasting and climate models, engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
 combustion, molecular or relativistic physics.
 
 ## 2. One framework for all solvers (DECISIONS #26)
@@ -105,14 +154,14 @@ Shared data between solvers goes through three channels, never by direct calls:
 
 | Channel | What | Who writes | Who reads |
 |---|---|---|---|
-| **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity | S1, S2, S3, S5, S8, S9 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
+| **Fields** (`FieldSampler`) | scalar and vector fields at a point or over a batch: wind velocity, air pressure, temperature, density, medium (air/water/vacuum), water height and velocity, precipitation | S1, S2, S3, S5, S8, S9, S22 | S4, S7, S16, S19, audio N7/N8 (`medium_at`) |
 | **Force accumulator** | forces, impulses and torques on rigid/soft bodies, written once per tick from the previous tick's state and applied in every substep of the next tick (DECISIONS #45) | S4, S6, S7, S8c, S13, S17 (plugins with in-step stages apply their forces inside the step) | the core step |
 | **Body proxies** | poses, velocities, shapes and an SDF of the bodies other solvers collide with, uploaded once per step | the core step | S8, S13, S16 (GPU), S7 |
 
 Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
 
 ```
-fields (S1,S2,S3) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; plugin in-step stages)
+fields (S1,S2,S3,S22) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; plugin in-step stages)
      ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
      ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
 ```
@@ -171,7 +220,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -207,7 +256,7 @@ the same solver, and runs the GPU version for presentation.
 ```
 L4  pragma_physics            facade: one feature per solver (§7)
 L3  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
-L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast
+L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast, S22 weather
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
@@ -246,6 +295,7 @@ one of its solvers is on.
 | `aero` | S4 | `pragma_physics_air` | — |
 | `gas` | S5 | `pragma_physics_media` | — |
 | `blast` | S6 | `pragma_physics_air` | — |
+| `weather` | S22 | `pragma_physics_air` | `atmosphere` |
 | `hydro` | S7 | `pragma_physics_water` | — |
 | `ocean` | S8a | `pragma_physics_water` | — |
 | `shallow-water` | S8b | `pragma_physics_water` | — |

@@ -23,7 +23,7 @@ milestones below.
 | M7 | 1.0.0 | API review, publication | 📋 |
 | M8 | 1.1.0 | Solver framework, fields; air and water force models on the CPU | 📋 |
 | M9 | 1.2.0 | GPU foundation on pragma_rhi: kernel library, SDF, async coupling | 📋 |
-| M10 | 1.3.0 | Water surfaces: ocean, shallow water | 📋 |
+| M10 | 1.3.0 | Water surfaces: ocean, shallow water; weather | 📋 |
 | M11 | 1.4.0 | Particle-grid media on the GPU: liquids, gas and smoke, granular | 📋 |
 | M12 | 1.5.0 | Heat: thermal, combustion, phase changes | 📋 |
 | M13 | 1.6.0 | Destruction: fracture, structural integrity, debris | 📋 |
@@ -151,7 +151,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 ## Additional solvers (after 1.0)
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
-(DECISIONS #24–#30). Solver numbers (S1…S21) refer to its §1. Each milestone is additive (a minor
+(DECISIONS #24–#30). Solver numbers (S1…S22) refer to its §1. Each milestone is additive (a minor
 release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
@@ -190,6 +190,10 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S8a ocean (FFT + Gerstner), CPU height query; S8b shallow water (GPU, CPU low res)
 - [ ] S7 coupled to S8a/S8b; wakes; S2 flooding fed by S8b
 - [ ] Audio N12 fluid events (entry velocity, displaced volume)
+- [ ] S22 weather, levels 0–3 ([solvers.md](solvers.md) §1.9, DECISIONS #59): presets, moist-air grid, rain
+      and snow, storm cells, gust fronts into S3, lightning events; rain as a source of S8b; cloud map and
+      precipitation in `PhysicsFrame`. Tests: water is conserved (vapour + cloud + precipitation), identical
+      results on 1, 2 and N workers, snapshot and restore in the middle of a storm, forced weather holds
 
 ## M11 — Particle-grid media (1.4.0)
 
@@ -202,6 +206,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S9 thermal (bodies, compartments), combustion and fire spread; fire into S5 and S2
 - [ ] S10 phase changes (melt, freeze, boil) as material transitions
+- [ ] Weather coupling: rain cools and puts out fires, lightning ignites (S22)
 
 ## M13 — Destruction (1.6.0)
 
@@ -215,7 +220,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## M15 — Terrain, vegetation, dense wind, particles (1.8.0)
 
-- [ ] S14 deformable terrain (tracks, craters, digging, snow)
+- [ ] S14 deformable terrain (tracks, craters, digging, snow); snow cover from S22
 - [ ] S3 dense GPU wind with obstacle shadows; S19 vegetation in wind
 - [ ] S16 GPU particles and debris against the SDF
 
