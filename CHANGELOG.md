@@ -7,6 +7,8 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: weather solver S22 with clouds, rain, snow, storms and lightning, planned for M10
+  (DECISIONS #59).
 - `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins
   ask for (DECISIONS #52).
 - Design for Physis (M0): `DECISIONS.md` (#1–#54), `docs/audit.md`, `docs/architecture.md`,
