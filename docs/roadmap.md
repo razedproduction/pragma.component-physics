@@ -33,7 +33,36 @@ milestones below.
 
 ---
 
+## Delivery order
+
+Keep the release numbers and the acceptance lists below. Each lettered milestone is one
+working session in order. A release closes only after all its parts and its original checks
+pass. For each part record the revision range, API impact, test and fault-injection results,
+gaps and open questions under its release. Carry failing cases forward as regression tests.
+Keep the same scenes and compare step hashes from M0a onward. Record the first divergent
+tick and review any golden change separately (DECISIONS #14, #36).
+
 ## M0 — Foundation and baseline (0.0.1)
+
+### Baseline and integration
+
+- [ ] **M0a Original fork.** Pin the unmodified master runtime before integrating PS work.
+      Run the #14 scenes with fixed seeds and inputs on 1/2/4/N workers. Save single-worker
+      per-step hashes, repeatability failures, divergence by scene and stage timings.
+      Record hardware, toolchain, flags, scene sizes, warm-up, sample spread and peak memory.
+      Keep a small CI scene and a loaded scene for each workload. Reproduce the baseline twice.
+- [ ] **M0b Plugin preparation.** Compare PS-7, PS-2 and PS-5 with M0a under identical conditions.
+      Explain changed link velocities and snapshot expectations. Preserve the original results
+      and record the reviewed post-integration reference separately. Full service acceptance
+      stays in M2 and M3.
+- [ ] **M0c Workspace.** Rename crates, map features and pin dependencies and tools. Inventory
+      inherited unsafe per file separately from test allocators. Compare like-for-like builds
+      with M0b before enabling new defaults.
+- [ ] **M0d CI and costs.** Measure math and soft-body overhead, run the platform matrix below
+      and enforce the #14 regression gate (+10% beyond runner noise). Publish numeric CPU
+      time per tick and peak memory limits per reference scene with the measurements.
+
+### M0 release checklist
 
 - [x] Audit of the fork ([audit.md](audit.md)), proposed decisions ([DECISIONS.md](../DECISIONS.md)),
       target architecture ([architecture.md](architecture.md))
@@ -61,7 +90,27 @@ milestones below.
 **Done when:** the repository builds only the pragma crates, CI is green, and the golden hashes
 and bench numbers of the unchanged engine are committed.
 
+### Planning review
+
+Range from 2d19b5d1 through the roadmap split on codex/physis-roadmap. Documentation
+only, no API or golden changes. Checked release numbering, checklist preservation and
+local document targets. Runtime checks and budget calibration remain open. M9a must
+confirm the supported RHI shader and compute validation paths.
+
 ## M1 — On pragma.core (0.1.0)
+
+- [ ] **M1a Parallel access.** Port the thread-count tests first. Map write ownership for
+      rigid and soft paths (F3). Eliminate overlapping mutable container references before
+      migrating each path. Exercise reduced parallel scenes under Miri where supported,
+      document gaps and run stress and serial parity checks. Model StageSync with loom.
+- [ ] **M1b Executor.** Move scheduling, waits and BVH joins to pragma.core. Test nested
+      waits, zero-length steps and worker failure with one and multiple workers.
+- [ ] **M1c Ordering.** Remove schedule-dependent merges and drains. Require matching
+      hashes across the full worker and precision matrix below, within each build variant.
+- [ ] **M1d Hot path.** Remove warm allocations and remaining rayon dependencies, migrate
+      instrumentation and rerun the allocation counter and performance gate together.
+
+### M1 release checklist
 
 - [ ] `StepExecutor` with `Serial` and `pragma_core` implementations (architecture §3.1)
 - [ ] Replace the ~30 `rayon` calls (19 files); remove `rayon`, `configure_thread_pool` and friends (audit E1–E4)
@@ -77,6 +126,18 @@ and bench numbers of the unchanged engine are committed.
 warm step; no bench slower than the M0 baseline beyond the gate.
 
 ## M2 — Reliability (0.2.0)
+
+- [ ] **M2a API and handles.** Test stale, retired and invalid handles, typed errors,
+      solver IDs and joint regressions. Recheck PS-7 after handle changes.
+- [ ] **M2b Containment.** Exercise input policies, bounded capacities and island recovery.
+      Inject non-finite values and allocation failures and verify unaffected islands.
+- [ ] **M2c Rollback.** Compare full snapshots with a bounded change log on the loaded scene.
+      Record normal and failed step time and peak bytes before choosing the implementation.
+      Inject failures at stage boundaries, restore, rebuild and compare the next tick to a clean run.
+- [ ] **M2d Reliability audit.** Close remaining F3 sites, repeat Miri and loom checks,
+      exercise FT1 through FT8 where applicable and verify rigid parity with soft bodies disabled.
+
+### M2 release checklist
 
 - [ ] `PhysicsError`; `Result` from public mutating calls; `Index` impls removed (audit F5)
 - [ ] Per-slot generations, retired slots (audit F4)
@@ -94,6 +155,14 @@ warm step; no bench slower than the M0 baseline beyond the gate.
       game can leave soft bodies out; golden hashes of rigid scenes identical with it on and off (DECISIONS #49, #54)
 
 ## M3 — Frame graph and events (0.3.0): the vertical slice
+
+- [ ] **M3a Frame and clock.** Replay stamped commands with different frame batching.
+      Check interpolation, strict catch-up and per-tick hashes.
+- [ ] **M3b Events.** Verify contacts, materials, hooks, PS-2 and PS-5 with the audio stub.
+- [ ] **M3c Extensions.** Exercise remaining first-set services together, including a joint
+      split, seeded callbacks and replay on one and many workers in the L3 example.
+
+### M3 release checklist
 
 - [ ] `pragma_physics_graph`: `physics.pre/step/events` tasks, `PhysicsCommands`, `PhysicsWorld`,
       `PhysicsFrame` resources; fixed step with accumulator and interpolation (architecture §3.3, §4)
@@ -113,12 +182,22 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 
 ## M4 — Queries (0.4.0)
 
+- [ ] **M4a** Batch queries. Compare hits and tie order with scalar queries, including the batch limit.
+- [ ] **M4b** Snapshots. Verify concurrent reads, geometry version changes and acoustic filtering.
+
+### M4 release checklist
+
 - [ ] Batch rays (`RayBatch`/`HitBatch`, ≤ 64, deterministic ties); batch shape casts with exclusion sets (DECISIONS #48)
 - [ ] `PhysicsSnapshot` (`Send + Sync + 'static`), `geometry_version`
 - [ ] `ACOUSTIC` filter flags
 - [ ] Benches: batch vs single rays over the scene suite (audit P8)
 
 ## M5 — Public math on pragma_math (0.5.0)
+
+- [ ] **M5a** Public types. Compile consumer examples against the pinned math API and measure conversions.
+- [ ] **M5b** Origin shifts. Compare contacts and rays before and after repeated large-world shifts.
+
+### M5 release checklist
 
 Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
@@ -127,6 +206,16 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 - [ ] Facade re-exports `pragma_math`
 
 ## M6 — Performance and hardening (0.6.0)
+
+- [ ] **M6a Replay and services.** Round-trip plugin state, fuzz commands and queries,
+      and reproduce a fault from its checkpoint and log.
+- [ ] **M6b Performance.** Profile, optimize and rerun the reference suite on both platforms.
+- [ ] **M6c API rehearsal.** Before M7, run two private test extensions at different rates
+      through the M3 stage point. Feed a sampled field into a force calculation. Verify
+      stable ordering, fault isolation, snapshot restore and unchanged hashes with both off.
+      Resolve required core API changes before the semver check. The sealed framework ships in M8.
+
+### M6 release checklist
 
 - [ ] Profile the scene suite on Windows and Linux; act on the measured hot spots (audit P9, P10
       and whatever M0–M5 benches show)
@@ -142,6 +231,11 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 
 ## M7 — 1.0.0
 
+- [ ] **M7a** Compatibility. Close M6c findings, check public examples, MSRV and version policy.
+- [ ] **M7b** Release. Verify naming and dependency readiness. Record publication separately from API acceptance.
+
+### M7 release checklist
+
 - [ ] API review, complete rustdoc with "Integrating into an engine", MSRV and versioning policy,
       publication
 - [ ] Trademark and name search for "Physis" before the first public release (DECISIONS #50)
@@ -156,7 +250,25 @@ release), behind its own facade feature, with reference scenes, golden hashes fo
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
 
+### Coupled scene acceptance
+
+Starting with the second solver, test each new interaction in isolation and in a cumulative
+scene. Record units, writer, readers, tick delay, update rate and disabled behavior for each
+field. For mass, momentum and energy (including heat), list external sources, sinks and
+allowed numerical error before the run. Check residuals after transfers and restore.
+Compare CPU and GPU time per tick and peak host and device memory against numeric limits
+set for the scene, hardware and quality level before acceptance. Keep timing decisions out
+of Strict replay. Report missing hardware runs explicitly.
+
 ## M8 — Framework, fields, air and water force models (1.1.0)
+
+- [ ] **M8a Framework.** Repeat M6c on the sealed framework and test registration,
+      isolation, budgets and feature combinations.
+- [ ] **M8b Air.** Couple S1, S2 and S3. Check pressure equalization, wind and audio sampling.
+- [ ] **M8c Forces.** Validate S4, S6 and S17 against isolated force and impulse cases.
+- [ ] **M8d Water forces.** Check S7 equilibrium and drag on analytic surfaces before M10.
+
+### M8 release checklist
 
 - [ ] `pragma_physics_framework` (L1): `Solver` trait (sealed, DECISIONS #53), `FieldSampler`, force accumulator, body proxies, `StepStage`;
       graph registration (DECISIONS #26, #44, #45)
@@ -177,6 +289,15 @@ machine) and a fault-injection run (DECISIONS #36).
 
 ## M9 — GPU foundation (1.2.0)
 
+- [ ] **M9a RHI contract.** Check the pinned RHI against solvers.md section 3.4.
+      Reconcile WGSL assumptions with Slang and verify what Null executes. Record any
+      required decision amendments before kernel work. Use Null for supported validation
+      only. Require actual adapter execution for GPU numerical comparisons.
+- [ ] **M9b Kernels and geometry.** Compare kernels and SDF probes with CPU references.
+- [ ] **M9c Feedback.** Verify one-tick latency, same-adapter repeats, device loss and fallback.
+
+### M9 release checklist
+
 Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] `pragma_physics_gpu`: sort, scan, compaction, grids, fixed-order reductions; CPU reference of every kernel
@@ -186,6 +307,13 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] GPU faults: device loss, readback timeout, out of memory → CPU fallback and retry (fault-tolerance.md §3.6)
 
 ## M10 — Water surfaces (1.3.0)
+
+- [ ] **M10a Surfaces.** Verify ocean height queries and shallow-water volume balance.
+- [ ] **M10b Coupling.** Test wakes, compartment flooding and audio events together.
+- [ ] **M10c Regional weather.** Test presets, fronts and storms, then trace rainfall
+      into shallow water with the weather source enabled and disabled.
+
+### M10 release checklist
 
 - [ ] S8a ocean (FFT + Gerstner), CPU height query; S8b shallow water (GPU, CPU low res)
 - [ ] S7 coupled to S8a/S8b; wakes; S2 flooding fed by S8b
@@ -197,6 +325,12 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## M11 — Particle-grid media (1.4.0)
 
+- [ ] **M11a** Transfers. Check particle-grid round trips and sparse capacity limits.
+- [ ] **M11b** Media. Verify liquid, gas and granular cases separately against references.
+- [ ] **M11c** Coupling. Check body feedback and renderer buffer lifetime under delayed consumption.
+
+### M11 release checklist
+
 - [ ] Shared particle-grid core (sparse grids, P2G/G2P with fixed-point atomics)
 - [ ] S8c liquids (FLIP/APIC, PBF splashes), S5 gas and smoke, S13 granular (MPM)
 - [ ] Two-way coupling with rigid bodies through proxies and the force accumulator
@@ -204,11 +338,21 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## M12 — Heat (1.5.0)
 
+- [ ] **M12a** Heat and fire. Check heat balance and fire spread in compartments.
+- [ ] **M12b** Transitions. Check phase changes, lightning ignition and rain suppression together.
+
+### M12 release checklist
+
 - [ ] S9 thermal (bodies, compartments), combustion and fire spread; fire into S5 and S2
 - [ ] S10 phase changes (melt, freeze, boil) as material transitions
 - [ ] Weather coupling: rain cools and puts out fires, lightning ignites (S22)
 
 ## M13 — Destruction (1.6.0)
+
+- [ ] **M13a** Fracture. Test both fracture paths at glue thresholds and verify piece events.
+- [ ] **M13b** Collapse. Verify support loss and bounded debris with a stand-in for S16. Repeat with S16 in M15.
+
+### M13 release checklist
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
@@ -220,11 +364,30 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## M15 — Terrain, vegetation, dense wind, particles (1.8.0)
 
+- [ ] **M15a** Terrain. Test tracks, excavation, snow and collision updates.
+- [ ] **M15b** Wind. Check obstacle shadows and vegetation response against the coarse field.
+- [ ] **M15c** Particles. Test SDF contacts and repeat the M13 collapse with S16 enabled.
+
+### M15 release checklist
+
 - [ ] S14 deformable terrain (tracks, craters, digging, snow); snow cover from S22
 - [ ] S3 dense GPU wind with obstacle shadows; S19 vegetation in wind
 - [ ] S16 GPU particles and debris against the SDF
 
 ## M16 — Long tail (1.9.0)
+
+- [ ] **M16a Orbits.** Check long-run orbital drift and repeatable seasonal forcing.
+- [ ] **M16b Planet.** Verify S23 alone, then repeatedly open and close S22 regions
+      across cube edges. Run the century test below with explicit water and heat tolerances.
+- [ ] **M16c Modal analysis.** Compare offline modes against a reference vibration case.
+- [ ] **M16d Debris.** Measure GPU debris scaling and verify tier B isolation.
+- [ ] **M16e Integrated nature.** Run a storm over a catchment through snow, melt,
+      flooding, fire and ground changes. Feed previous-frame terrain from a WorldGen
+      fixture, then test with the plugin when available. Check coarse and local state
+      after leaving, returning and restoring. Repeat with optional inputs absent.
+      Report the combined budget and authoritative replay hashes separately from GPU results.
+
+### M16 release checklist
 
 - [ ] S18 orbital mechanics (f64, symplectic integrator)
 - [ ] S23 planet air, levels 0–2 ([solvers.md](solvers.md) §1.10, DECISIONS #60): grid on a cube sphere, day, night and

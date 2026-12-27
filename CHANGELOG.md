@@ -7,6 +7,9 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Split the Physis roadmap into reviewable milestones with an original fork baseline,
+  parallel safety checks, a pre-1.0 API rehearsal and coupled solver tests.
+
 - Design: planet air S23, a coarse grid over a whole planet that the regions of the weather solver start from, planned
   for M16 (DECISIONS #60).
 - Design: weather solver S22 with clouds, rain, snow, storms and lightning, planned for M10
