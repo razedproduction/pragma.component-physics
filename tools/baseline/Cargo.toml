@@ -1,0 +1,15 @@
+[workspace]
+
+[package]
+name = "physics-scenes"
+version = "0.0.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+criterion = { version = "=0.5.1", default-features = false }
+rayon = "1"
+rapier2d = { path = "../../crates/rapier2d", features = ["parallel", "profiler", "serde-serialize"] }
+rapier2d-f64 = { path = "../../crates/rapier2d-f64", features = ["parallel", "profiler", "serde-serialize"] }
+rapier3d = { path = "../../crates/rapier3d", features = ["parallel", "profiler", "serde-serialize"] }
+rapier3d-f64 = { path = "../../crates/rapier3d-f64", features = ["parallel", "profiler", "serde-serialize"] }
