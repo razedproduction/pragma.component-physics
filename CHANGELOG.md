@@ -7,6 +7,10 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Capture the unmodified Physis fork in a [headless suite](tools/baseline/README.md)
+  with four step-hash streams, replay comparisons across worker counts and
+  paired Criterion scene and stage measurements for 2D and 3D f32.
+
 - Split the Physis roadmap into reviewable milestones with an original fork baseline,
   parallel safety checks, a pre-1.0 API rehearsal and coupled solver tests.
 

@@ -46,7 +46,7 @@ tick and review any golden change separately (DECISIONS #14, #36).
 
 ### Baseline and integration
 
-- [ ] **M0a Original fork.** Pin the unmodified master runtime before integrating PS work.
+- [x] **M0a Original fork.** Pin the unmodified master runtime before integrating PS work.
       Run the #14 scenes with fixed seeds and inputs on 1/2/4/N workers. Save single-worker
       per-step hashes, repeatability failures, divergence by scene and stage timings.
       Record hardware, toolchain, flags, scene sizes, warm-up, sample spread and peak memory.
@@ -78,7 +78,7 @@ tick and review any golden change separately (DECISIONS #14, #36).
 - [ ] `deny.toml`, `layers.toml`, `tools/audit_workspace.py` from pragma.core; lint ratchet with
       today's counts (DECISIONS #12); `unsafe` budget with today's counts (DECISIONS #13)
 - [ ] Exact pins of parry/nalgebra/simba/wide/glamx (DECISIONS #16)
-- [ ] **Headless scene suite** + **golden per-step hashes of the current code** on 1 worker
+- [x] **Headless scene suite** + **golden per-step hashes of the current code** on 1 worker
       (DECISIONS #14). Also record the current divergence on 2/4/N workers (audit F1): that is the
       number M1 has to bring to zero
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
@@ -89,6 +89,36 @@ tick and review any golden change separately (DECISIONS #14, #36).
 
 **Done when:** the repository builds only the pragma crates, CI is green, and the golden hashes
 and bench numbers of the unchanged engine are committed.
+
+### M0a review
+
+Range `b7343354..e2666d72` on `codex/physis-m0a`, followed by this review.
+The runtime matches `2d19b5d1`. No engine source, public API, root workspace,
+unsafe budget or plugin service changed. Decision #61 isolates the
+[runner and reproduction instructions](../tools/baseline/README.md).
+Keep the [original results](../tools/baseline/m0a/README.md) immutable for M0b.
+
+- On Windows x86_64, all 16 scene variants × four builds × 1/2/4/8 Rayon
+  workers × three runs matched through tick 48. No first divergent tick,
+  repeat failure or quarantine. These checks cover observable state.
+  Serialized internals and general determinism require separate checks.
+- Both f32 builds recorded two Criterion runs per worker count, with ten
+  paired wall and stage samples per case. The observed spread rules out
+  using a flat 10% threshold on this host. Peaks cover whole processes.
+- Passed release build, root and tool formatting, tool Clippy with warnings
+  denied, offline cargo-deny advisories for the tool and four Python tests.
+  Direct encoding reproduced all 3,072 hashes from the initial bincode
+  capture. No bincode or native C build dependency remains in the runner.
+  The comparison tests inject changed ticks and malformed or truncated
+  streams and verify recovery on clean input. No engine fault path changed.
+- Native inherited tests compiled directly with rustc against the locked
+  release libraries passed (19 tests across 2D and 3D snapshot round-trips,
+  3D thread-count determinism and single-worker deferred BVH). Two full
+  stress tests stayed ignored.
+- Gaps include the full inherited CI script, FEM, WASI, Linux, MSRV and
+  debug/native comparisons. M0c owns workspace policy and M0d owns CI gating
+  and per-scene budgets. Which runner can provide reproducible timing bounds
+  remains open. M0b can compare PS changes against these original inputs.
 
 ### Planning review
 
