@@ -55,6 +55,9 @@ milestones below.
 - [ ] In the scene suite: the running gear of a buggy from bodies, joints and springs (DECISIONS #76, [solvers.md](solvers.md) §1.16)
 - [ ] In the scene suite: a crane with 20 t, a load under a helicopter, a robot arm, loads 20 and 1000 times heavier than what carries
       them; how far joints drift apart is recorded for today's code (DECISIONS #74)
+- [ ] Large scenes (DECISIONS #78): 1,000, 10,000 and 100,000 bodies on 1, 2, 4 and N workers; 100,000 bodies asleep with a few awake;
+      soft bodies by count. Time by stage, memory, and the worst step of a run
+- [ ] A goal in milliseconds for each scene on named hardware, set from these numbers and approved by the owner
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
       numbers M1 and M6 compare against; bench gate in CI
 - [ ] Cost of `libm` transcendentals (determinism by default) measured; `native-math` class decided (audit F17)
@@ -73,6 +76,7 @@ and bench numbers of the unchanged engine are committed.
 - [ ] Deterministic containers instead of hash-set drains (audit F2, P7)
 - [ ] Port `tests/thread_count_determinism.rs` to the executor before removing rayon; extend it to
       the scene suite (2D/3D, f32/f64, soft bodies) on 1/2/4/N workers (audit F1)
+- [ ] The step beside other work on the same pool: worst frame of physics and of the other tasks, before and after (DECISIONS #78)
 - [ ] Alloc-free warm step, checked by a counting-allocator test (audit P4)
 - [ ] `log` → `tracing`, `profiling` → `puffin` feature
 
@@ -126,6 +130,7 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 - [ ] Batch rays (`RayBatch`/`HitBatch`, ≤ 64, deterministic ties); batch shape casts with exclusion sets (DECISIONS #48)
 - [ ] `PhysicsSnapshot` (`Send + Sync + 'static`), `geometry_version`
 - [ ] `ACOUSTIC` filter flags
+- [ ] Goal for batches from the baseline: one ray cost 1 to 6 microseconds there, too much for thousands of rays of sound and AI
 - [ ] Benches: batch vs single rays over the scene suite (audit P8)
 
 ## M5 — Public math on pragma_math (0.5.0)
@@ -146,6 +151,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
       server time measured with 1000 moving bodies
 - [ ] Checkpoints, command log, exact replay, crash notes, per-tick state hash for network resync
       (fault-tolerance.md §4)
+- [ ] The solve of contacts and joints first, as the largest part of most scenes; then stop at the goals of M0 (DECISIONS #78)
 - [ ] Speed-ups P12–P17 behind the bench gate (audit §3)
 - [ ] Machines (DECISIONS #74): gear, rack, screw, belt, chain, pulleys, differential, a joint that follows another; play, breaking
 - [ ] Exact solve of one mechanism with loops, by choice; force and torque of every joint. Drift and time against the scenes of M0
@@ -197,6 +203,8 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] S6 blast waves; S17 force fields
 - [ ] Soft bodies with gas and leaks, solved in a turning frame, held by a rim (PS-13, DECISIONS #77). Tests: pressure against volume, no growth and no
       shaking at high speed, the load a tyre carries against its pressure
+- [ ] Detail by distance and rates per solver (DECISIONS #78): the buggy near with soft tyres, farther on cylinders, far away moved along a
+      path; no jump in pose or velocity at a change; 100 buggies at mixed distances
 - [ ] The buggy on soft tyres; cost and grip beside cylinders
 - [ ] The buggy with network driveline, real dampers and hydraulic brakes; cost beside the simple suspension
 - [ ] S26 penetration and ricochet (DECISIONS #65)
