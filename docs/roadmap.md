@@ -52,6 +52,7 @@ milestones below.
 - [ ] **Headless scene suite** + **golden per-step hashes of the current code** on 1 worker
       (DECISIONS #14). Also record the current divergence on 2/4/N workers (audit F1): that is the
       number M1 has to bring to zero
+- [ ] In the scene suite: the running gear of a buggy from bodies, joints and springs (DECISIONS #76, [solvers.md](solvers.md) §1.16)
 - [ ] In the scene suite: a crane with 20 t, a load under a helicopter, a robot arm, loads 20 and 1000 times heavier than what carries
       them; how far joints drift apart is recorded for today's code (DECISIONS #74)
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
@@ -148,6 +149,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 - [ ] Speed-ups P12–P17 behind the bench gate (audit §3)
 - [ ] Machines (DECISIONS #74): gear, rack, screw, belt, chain, pulleys, differential, a joint that follows another; play, breaking
 - [ ] Exact solve of one mechanism with loops, by choice; force and torque of every joint. Drift and time against the scenes of M0
+- [ ] The buggy with exact arms, rack, differential and shafts drives over the washboard and lands a jump
 - [ ] `cargo semver-checks` in CI
 - [ ] Plugin services, second set: link Jacobians and multibody momentum (PS-6); soft swing-twist
       limits, compliant joints (PS-8); per-multibody self-collision rules (PS-10); multibody
@@ -193,6 +195,7 @@ machine) and a fault-injection run (DECISIONS #36).
       stairs, a hull, a leak that is reported; found in the background without a late frame
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
+- [ ] The buggy with network driveline, real dampers and hydraulic brakes; cost beside the simple suspension
 - [ ] S26 penetration and ricochet (DECISIONS #65)
 - [ ] S29 networks (DECISIONS #75, [solvers.md](solvers.md) §1.15): rotation, liquid and gas, electric; a damper against a measured curve of a
       real one; the excavator chain with its balance of energy
@@ -248,6 +251,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 ## M13 — Destruction (1.6.0)
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
+- [ ] The buggy breaks: arms, a leaking damper, a lost wheel
 - [ ] A broken wall opens or joins compartments (DECISIONS #73); air and water are conserved
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
 - [ ] Destruction over the network (DECISIONS #69): breaks as events. Scene: a house comes down on the server, two followers and one

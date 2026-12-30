@@ -234,6 +234,21 @@ curve of force over speed, fading when hot, and failure when it leaks.
 **The chain scene of machines:** generator, wire, motor, gear, pump, oil, cylinder, bucket of an excavator. Energy that goes in equals
 work, heat and what is stored, within the tolerance of the test.
 
+### 1.16 The buggy (DECISIONS #76)
+
+| Part | Computed by | From |
+|---|---|---|
+| Frame, arms (double wishbone in front, trailing arms behind), hubs, wheels as cylinders | bodies and joints, loops solved exactly | M0 as it is today, exact in M6 |
+| Steering: wheel, rack, rods | rack transmission and joints | M6 |
+| Springs, dampers | springs, then dampers with chambers and valves | M6, M8 |
+| Engine, clutch, gears, differential, half shafts with their joints | transmissions, then the network of rotation | M6, M8 |
+| Brakes | hydraulic network | M8 |
+| Broken arm, leaking damper, bent rod | loads of joints, S11, S29 | M13 |
+
+**Runs:** standing still for a minute, washboard, a jump, a landing on one wheel, full lock on a slope, a rollover, 100 of them at once.
+**Measured:** drift of every joint, travel and force of each damper, energy, time for one buggy, equal results on 1 and N workers. A view
+colours the parts by load. The same buggy with a simple suspension stands beside it, to show the price of the full one.
+
 ## 2. One framework for all solvers (DECISIONS #26)
 
 Every additional solver plugs in the same way. The solvers of this catalog are crates of this workspace. The

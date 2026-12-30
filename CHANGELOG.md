@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: a buggy whose whole running gear is computed, as a scene for tests and samples (DECISIONS #76).
 - Design: transmissions, exact mechanisms and joint loads (DECISIONS #74); one solver for shafts, hydraulics and current (#75).
 - Design: compartments placed by hand or found between walls (DECISIONS #73).
 - Design: passports can be changed while a world runs (DECISIONS #72).
