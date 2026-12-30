@@ -297,6 +297,26 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 | Null-backend execution of compute (CPU reference) | tests and goldens without a GPU |
 | Device-loss reporting, re-creation of resources, readback timeouts, fault injection in the null backend | CPU fallback on GPU faults (fault-tolerance.md §3.6) |
 
+### 3.5 What the renderer gets (DECISIONS #70)
+
+| Data | From | Form | Without Physis the renderer uses |
+|---|---|---|---|
+| Long waves, those that move bodies | S8a | list on the CPU: direction, length, height, phase; and the time | the same list from settings |
+| Rivers, puddles, floods | S8b | grid: height, velocity, depth | flat water or a grid of the game |
+| Splashes, poured liquids | S8c | particles on the GPU: place, velocity, substance | ordinary particles |
+| Smoke and fire | S5, S9 | sparse volume on the GPU: density, temperature | an authored effect |
+| Clouds | S22 | map on the CPU: coverage, type, density, base, top | a map from settings |
+| Wind | S3 | grid of velocity with one value for far away | one wind for all |
+| Surface state | S24, S9 | per body or part: wet, ice, snow, soot | values set by hand |
+| Changed ground | S14 | changed tiles of height and layers | the ground as it is |
+
+- **One wave.** The formula of the long waves is documented here and computed alike by S7 (also on a server without a GPU) and the
+  renderer; both test against the same table of heights. Short waves and foam are looks only and move no body.
+- **Two states and the time between them**, since steps and frames differ in rate.
+- **One wind** for sails, trees, smoke and rain.
+- **A place in `f64`** with every grid and volume, so that nothing trembles far away.
+- **What is not there costs nothing.** Every input is optional, and the source of each can be the game or a solver from outside.
+
 ## 4. Determinism tiers (DECISIONS #25)
 
 | Tier | Guarantee | Who | Use |

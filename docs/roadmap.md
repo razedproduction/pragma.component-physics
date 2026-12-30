@@ -206,6 +206,8 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## M10 — Water surfaces (1.3.0)
 
+- [ ] Data for the renderer (DECISIONS #70, [solvers.md](solvers.md) §3.5), first live test of both sides: a ship on drawn waves, height
+      of hull and picture compared; then the layout is fixed
 - [ ] S8a ocean (FFT + Gerstner), CPU height query; S8b shallow water (GPU, CPU low res)
 - [ ] S7 coupled to S8a/S8b; wakes; S2 flooding fed by S8b
 - [ ] S24 surface state: wet, ice, oil, dirt, snow; friction; the water section of the passport
