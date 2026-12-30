@@ -146,10 +146,11 @@ from parts that exist for their own sake:
 | # | Solver | Model | Where | Feeds |
 |---|---|---|---|---|
 | S24 | **Surface state** | Amount of water, ice, oil, dirt and snow on a body or a part of it: soaking and drying by the passport, washing off, freezing. Changes friction of a contact | CPU | contacts, S9, S25, renderer (wet look), audio |
-| S25 | **Electricity** | Network of conducting bodies in contact, wires and wet surfaces: sources, resistance, current, breakers, short circuits; heat from current; discharge over a short gap; lightning as a source. No field equations | CPU | S9 (ignition), gameplay, audio, renderer (sparks) |
+| S25 | **Electricity**, the electric part of S29 (DECISIONS #75) | Network of conducting bodies in contact, wires and wet surfaces: sources, resistance, current, breakers, short circuits; heat from current; discharge over a short gap; lightning as a source. No field equations | CPU | S9 (ignition), gameplay, audio, renderer (sparks) |
 | S26 | **Penetration and ricochet** | A fast body or a ray with mass and speed loses energy by material, thickness and angle: stops, passes through or bounces; several layers in one step | CPU | S11, fluids and gas leaking through the hole (S2), audio, gameplay |
 | S27 | **Mixtures** | Shares of a few named substances. Gases in compartments and smoke: oxygen, poisonous and burning gas. Liquids: oil on water, viscosity by temperature as in lava. One substance costs nothing extra | CPU (S2), GPU (S5, S8c) | S9 (needs oxygen, burns gas), S6, gameplay |
 | S28 | **Wear** | Fatigue from repeated load, rust from wetness and time, weakening by heat, as a factor on the strength in the passport | CPU | joints, S11, S12, renderer |
+| S29 | **Networks** | Shafts, pipes and wires as one network (§1.15) | CPU | joints, bodies, S9, audio, gameplay |
 
 Oxygen, wetness or wear are never needed to use another solver: without S27 fire always has air, without S24 all is dry.
 
@@ -162,6 +163,7 @@ The couplings make multiphysics of these solvers. Each has a small scene and a t
 | S1 air | S4 aero, S7 | thin air carries less | M8 |
 | S3 wind | S4 aero, cloth | sails fill, flags move | M8 |
 | S6 blast | rigid and soft bodies, S2 | bodies thrown, doors pressed | M8 |
+| S29 networks | joints, bodies | an engine turns wheels, a cylinder lifts, a damper slows | M8 |
 | S26 penetration | S2 compartments | a hole lets out air or lets in water | M8 |
 | S8a, S8b water | S7 bodies | ships ride waves, currents carry | M10 |
 | S8b shallow water | S2 | a flood fills rooms, a hull sinks | M10 |
@@ -176,6 +178,8 @@ The couplings make multiphysics of these solvers. Each has a small scene and a t
 | S22 lightning | S25, S9 | a strike runs through conductors and ignites | M12 |
 | S25 electricity | S9, S24 | wires grow hot; current passes through water | M12 |
 | S9, S10 | S8c, bodies | ice melts to water, lava turns to stone | M12 |
+| S29 networks | S9 | oil and wires grow warm; warm oil damps less | M12 |
+| S26, S11 | S29 | a hit pipe leaks, a cut wire is dead | M13 |
 | S9 heat | S11, S12 | a charred beam and hot steel carry less | M13 |
 | S6, S26 | S11 | glass breaks, walls get holes | M13 |
 | S11, S12 | S2, S8b | a broken wall opens a room, a broken dam floods | M13 |
@@ -213,6 +217,22 @@ roof comes down. It grows with the milestones and runs whole from M13. Whatever 
   a compartment, each narrow passage an opening. A leak is shown with its place.
 - **After a break** only the surroundings of the broken wall are searched again. The amount of air and water is the same before and after.
 - **Price:** the search costs, the running solver hardly: a compartment is a few numbers. Water in it is level; waves and splashes need S8c.
+
+### 1.15 Networks (S29, DECISIONS #75)
+
+| Domain | Pushes | Flows | Parts |
+|---|---|---|---|
+| Rotation | torque | turning speed | shaft, flywheel, clutch, brake, gear, differential |
+| Liquid and gas | pressure | volume per second | pipe, orifice, valve, pump, tank, accumulator, cylinder |
+| Electric | voltage | current | wire, switch, breaker, battery, resistor, motor |
+
+**A damper** is a cylinder with two chambers, orifices for slow movement, a valve that opens on a hard hit, and a gas cushion. From these come its
+curve of force over speed, fading when hot, and failure when it leaks.
+
+**Levels:** 1 a curve or a ratio, no network; 2 the network; 3 with warming, leaks and gas that foams in the oil.
+
+**The chain scene of machines:** generator, wire, motor, gear, pump, oil, cylinder, bucket of an excavator. Energy that goes in equals
+work, heat and what is stored, within the tolerance of the test.
 
 ## 2. One framework for all solvers (DECISIONS #26)
 
@@ -330,7 +350,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28, S29), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -407,7 +427,7 @@ L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
     pragma_physics_destruct   S11 fracture, S12 structural integrity, S26 penetration, S28 wear
     pragma_physics_fx         S16 particles, S19 vegetation
-    pragma_physics_fields     S17 force fields, S18 orbital, S24 surface state, S25 electricity
+    pragma_physics_fields     S17 force fields, S18 orbital, S24 surface state, S29 networks with S25
 L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage, plugin services
     pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
@@ -457,7 +477,7 @@ one of its solvers is on.
 | `rods` | S19 rods, cables, hair | engine (L0) | — |
 | `vegetation` | S19 vegetation | `pragma_physics_fx` | `wind` |
 | `surface-state` | S24 | `pragma_physics_fields` | — |
-| `electricity` | S25 | `pragma_physics_fields` | — |
+| `networks` | S29 with S25 | `pragma_physics_fields` | — |
 | `penetration` | S26 | `pragma_physics_destruct` | — |
 | `wear` | S28 | `pragma_physics_destruct` | — |
 | `gpu` | GPU paths of the solvers above | `pragma_physics_gpu` | — |

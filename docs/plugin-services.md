@@ -109,9 +109,9 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | PS-14 | **Fields**: wind, air density, water height and velocity, temperature, blast pressure at points or batches (`FieldSampler`) | planned M8 | vehicle aero and boats; characters in water, wind, fire, blasts |
 | PS-15 | **Points of interest**, replicated, for LOD in `Strict` and `SameMachine` worlds (DECISIONS #37) | planned M3 | LOD of both plugins |
 | PS-16 | **Step context**: step index, `dt`, substep index, world sync mode, a seeded per-extension random generator (so random-looking behaviour is reproducible) | planned M3 | both |
+| PS-17 | **Transmissions and networks**: gears and differentials between joints, loads of joints (DECISIONS #74); shafts, hydraulics and current as a network that a plugin builds and extends with parts of its own (#75) | planned: M6 and M8 | vehicles (driveline, dampers, brakes); machines of a game |
 
-What the plugins do **not** need from physics, and keep to themselves: the vehicle driveline as an
-implicit 1D rotational system, tyre models, assists, presets; the character behaviour layer,
+What the plugins do **not** need from physics, and keep to themselves: tyre models, assists, presets; the character behaviour layer,
 controllers, profiles, reference comparison.
 
 ## 5. Versions

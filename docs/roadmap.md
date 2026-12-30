@@ -52,6 +52,8 @@ milestones below.
 - [ ] **Headless scene suite** + **golden per-step hashes of the current code** on 1 worker
       (DECISIONS #14). Also record the current divergence on 2/4/N workers (audit F1): that is the
       number M1 has to bring to zero
+- [ ] In the scene suite: a crane with 20 t, a load under a helicopter, a robot arm, loads 20 and 1000 times heavier than what carries
+      them; how far joints drift apart is recorded for today's code (DECISIONS #74)
 - [ ] **Benches** (criterion) per stage and per scene, run on today's code with `rayon`: the
       numbers M1 and M6 compare against; bench gate in CI
 - [ ] Cost of `libm` transcendentals (determinism by default) measured; `native-math` class decided (audit F17)
@@ -144,6 +146,8 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 - [ ] Checkpoints, command log, exact replay, crash notes, per-tick state hash for network resync
       (fault-tolerance.md §4)
 - [ ] Speed-ups P12–P17 behind the bench gate (audit §3)
+- [ ] Machines (DECISIONS #74): gear, rack, screw, belt, chain, pulleys, differential, a joint that follows another; play, breaking
+- [ ] Exact solve of one mechanism with loops, by choice; force and torque of every joint. Drift and time against the scenes of M0
 - [ ] `cargo semver-checks` in CI
 - [ ] Plugin services, second set: link Jacobians and multibody momentum (PS-6); soft swing-twist
       limits, compliant joints (PS-8); per-multibody self-collision rules (PS-10); multibody
@@ -160,7 +164,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 ## Additional solvers (after 1.0)
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
-(DECISIONS #24–#30). Solver numbers (S1…S28) refer to its §1. Each milestone is additive (a minor
+(DECISIONS #24–#30). Solver numbers (S1…S29) refer to its §1. Each milestone is additive (a minor
 release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
@@ -190,6 +194,8 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
 - [ ] S26 penetration and ricochet (DECISIONS #65)
+- [ ] S29 networks (DECISIONS #75, [solvers.md](solvers.md) §1.15): rotation, liquid and gas, electric; a damper against a measured curve of a
+      real one; the excavator chain with its balance of energy
 - [ ] Couplings of this milestone, each with a scene and a test ([solvers.md](solvers.md) §1.12, DECISIONS #66); the same holds for
       every later milestone
 - [ ] S7 hydrodynamics of bodies against a flat or analytic water surface: buoyancy, drag, slamming
@@ -235,7 +241,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S9 thermal (bodies, compartments), combustion and fire spread; fire into S5 and S2
 - [ ] S10 phase changes (melt, freeze, boil) as material transitions
-- [ ] S25 electricity: conductors, wet surfaces, short circuits, heat, lightning as a source
+- [ ] S25: current through bodies in contact and wet surfaces, lightning as a source; heat of current and oil
 - [ ] Heat and electricity sections of the passport (DECISIONS #64)
 - [ ] Weather coupling: rain cools and puts out fires, lightning ignites (S22)
 
