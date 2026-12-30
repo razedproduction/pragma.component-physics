@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: material passport (DECISIONS #64), surface state, electricity, penetration, mixtures and wear (#65), a tested table of couplings (#66).
 - Design: the `Solver` trait is public; games and plugins can add solvers or replace ours (DECISIONS #63).
 - Design: no solver for a whole planet; a game can build such a world from its own gravity, regions and surroundings
   (DECISIONS #62).

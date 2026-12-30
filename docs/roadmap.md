@@ -102,6 +102,10 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 - [ ] World sync modes `Strict` / `SameMachine` / `Local`; commands stamped with the step index, no
       dropped time in `Strict` (DECISIONS #46, #47); per-step state hash in `PhysicsFrame`
 - [ ] `MaterialId` and the optional material-pair table (DECISIONS #15)
+- [ ] Material passport (DECISIONS #64, [solvers.md](solvers.md) §1.13): the format with optional, versioned sections and sections from
+      outside, the mechanics section, a material per collider or part, a shipped set with named sources. Tests: a stored
+      passport with an unknown or a new section still loads; a missing value is reported once. The format is agreed with
+      assets, audio, the renderer and the engine before it is fixed
 - [ ] Hooks documented as pure, per-pair context (audit F10)
 - [ ] Plugin services, first set (DECISIONS #52): the in-step stage point inside the pipeline (PS-1,
       public trait in M8); batched body-state reads (PS-2); contacts per collider and per multibody
@@ -151,7 +155,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 ## Additional solvers (after 1.0)
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
-(DECISIONS #24–#30). Solver numbers (S1…S22) refer to its §1. Each milestone is additive (a minor
+(DECISIONS #24–#30). Solver numbers (S1…S28) refer to its §1. Each milestone is additive (a minor
 release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
@@ -175,6 +179,9 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
+- [ ] S26 penetration and ricochet (DECISIONS #65)
+- [ ] Couplings of this milestone, each with a scene and a test ([solvers.md](solvers.md) §1.12, DECISIONS #66); the same holds for
+      every later milestone
 - [ ] S7 hydrodynamics of bodies against a flat or analytic water surface: buoyancy, drag, slamming
 - [ ] Audio contract: `medium_at`, `Atmosphere`, wind (N7, N8)
 
@@ -192,6 +199,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S8a ocean (FFT + Gerstner), CPU height query; S8b shallow water (GPU, CPU low res)
 - [ ] S7 coupled to S8a/S8b; wakes; S2 flooding fed by S8b
+- [ ] S24 surface state: wet, ice, oil, dirt, snow; friction; the water section of the passport
 - [ ] Audio N12 fluid events (entry velocity, displaced volume)
 - [ ] S22 weather, levels 0–3 ([solvers.md](solvers.md) §1.9, DECISIONS #59): presets, moist-air grid, rain
       and snow, storm cells, gust fronts into S3, lightning events; rain as a source of S8b; cloud map and
@@ -202,6 +210,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] Shared particle-grid core (sparse grids, P2G/G2P with fixed-point atomics)
 - [ ] S8c liquids (FLIP/APIC, PBF splashes), S5 gas and smoke, S13 granular (MPM)
+- [ ] S27 mixtures: gases in compartments and smoke, liquids side by side, viscosity by temperature
 - [ ] Two-way coupling with rigid bodies through proxies and the force accumulator
 - [ ] Shared buffers with pragma.component-renderer (surface, density, particles)
 
@@ -209,12 +218,15 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S9 thermal (bodies, compartments), combustion and fire spread; fire into S5 and S2
 - [ ] S10 phase changes (melt, freeze, boil) as material transitions
+- [ ] S25 electricity: conductors, wet surfaces, short circuits, heat, lightning as a source
+- [ ] Heat and electricity sections of the passport (DECISIONS #64)
 - [ ] Weather coupling: rain cools and puts out fires, lightning ignites (S22)
 
 ## M13 — Destruction (1.6.0)
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
+- [ ] The chain scene of [solvers.md](solvers.md) §1.12 runs whole: lightning, fire, wind, rain, a charred beam, a falling roof
 - [ ] Audio N9 structural events with pieces and energy
 
 ## M14 — Rods, cables, hair (1.7.0)
@@ -232,6 +244,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S18 orbital mechanics (f64, symplectic integrator)
 - [ ] What a game needs for a world of its own shape ([solvers.md](solvers.md) §1.10, DECISIONS #62): an example with gravity from
       the game, a region in a moving frame, and surroundings that the game sets and reads back
+- [ ] S28 wear: fatigue, rust, weakening by heat
 - [ ] S21 offline FEM modal analysis tool (audio N13)
 - [ ] Optional GPU rigid-body mode for massive debris (tier B)
 

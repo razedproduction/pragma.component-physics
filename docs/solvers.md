@@ -141,6 +141,70 @@ from parts that exist for their own sake:
 - **Its own surroundings:** what lies around a region of S22, S1 and S3 (temperature, pressure, wind, humidity, clouds) comes from
   settings or from values that the game sets each step. When a region closes, the game can read its means and keep them.
 
+### 1.11 Surface state, electricity, penetration, mixtures, wear (DECISIONS #65)
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S24 | **Surface state** | Amount of water, ice, oil, dirt and snow on a body or a part of it: soaking and drying by the passport, washing off, freezing. Changes friction of a contact | CPU | contacts, S9, S25, renderer (wet look), audio |
+| S25 | **Electricity** | Network of conducting bodies in contact, wires and wet surfaces: sources, resistance, current, breakers, short circuits; heat from current; discharge over a short gap; lightning as a source. No field equations | CPU | S9 (ignition), gameplay, audio, renderer (sparks) |
+| S26 | **Penetration and ricochet** | A fast body or a ray with mass and speed loses energy by material, thickness and angle: stops, passes through or bounces; several layers in one step | CPU | S11, fluids and gas leaking through the hole (S2), audio, gameplay |
+| S27 | **Mixtures** | Shares of a few named substances. Gases in compartments and smoke: oxygen, poisonous and burning gas. Liquids: oil on water, viscosity by temperature as in lava. One substance costs nothing extra | CPU (S2), GPU (S5, S8c) | S9 (needs oxygen, burns gas), S6, gameplay |
+| S28 | **Wear** | Fatigue from repeated load, rust from wetness and time, weakening by heat, as a factor on the strength in the passport | CPU | joints, S11, S12, renderer |
+
+Oxygen, wetness or wear are never needed to use another solver: without S27 fire always has air, without S24 all is dry.
+
+### 1.12 Couplings (DECISIONS #66)
+
+The couplings make multiphysics of these solvers. Each has a small scene and a test, and comes with the later of its two sides.
+
+| From | To | What happens | Milestone |
+|---|---|---|---|
+| S1 air | S4 aero, S7 | thin air carries less | M8 |
+| S3 wind | S4 aero, cloth | sails fill, flags move | M8 |
+| S6 blast | rigid and soft bodies, S2 | bodies thrown, doors pressed | M8 |
+| S26 penetration | S2 compartments | a hole lets out air or lets in water | M8 |
+| S8a, S8b water | S7 bodies | ships ride waves, currents carry | M10 |
+| S8b shallow water | S2 | a flood fills rooms, a hull sinks | M10 |
+| S22 weather | S3, S8b | gusts, puddles and rivers from rain | M10 |
+| S22, S8 | S24 surface | rain and water make wet; wind and warmth dry | M10 |
+| S24 surface | contacts | wet, icy and oily ground is slippery | M10 |
+| bodies | S8c, S13 | splashes, sand gives way, and both push back | M11 |
+| S27 mixtures | S2, S5 | gas spreads through rooms | M11 |
+| S9 fire | S5, S2, S3 | smoke, pressure, rising hot air | M12 |
+| S27 mixtures | S9, S6 | no oxygen, no fire; gas and a spark explode | M12 |
+| S22, S24 | S9 | rain puts fire out, wet wood does not catch | M12 |
+| S22 lightning | S25, S9 | a strike runs through conductors and ignites | M12 |
+| S25 electricity | S9, S24 | wires grow hot; current passes through water | M12 |
+| S9, S10 | S8c, bodies | ice melts to water, lava turns to stone | M12 |
+| S9 heat | S11, S12 | a charred beam and hot steel carry less | M13 |
+| S6, S26 | S11 | glass breaks, walls get holes | M13 |
+| S11, S12 | S2, S8b | a broken wall opens a room, a broken dam floods | M13 |
+| S22, S8b | S14 terrain | snow lies, rain makes mud, water washes away | M15 |
+| S3 wind | S16, S19 | leaves, trees and dust move | M15 |
+| S24, S9, load | S28 wear | rust, fatigue, weakening | M16 |
+
+**The chain scene:** lightning strikes a tree, it burns, wind drives the fire to a hut, rain slows it, a charred beam breaks and the
+roof comes down. It grows with the milestones and runs whole from M13. Whatever is left out, the rest goes on.
+
+### 1.13 The material passport (DECISIONS #64)
+
+| Section | Values | Owner | Comes |
+|---|---|---|---|
+| Mechanics | density, friction, restitution, stiffness, strength, brittleness, hardness | Physis | M3 |
+| Water | soaking, drying, permeability | Physis | M10 (S24) |
+| Heat | conductivity, capacity, temperatures of ignition, melting and boiling, fuel | Physis | M12 (S9) |
+| Electricity | conductivity dry and wet, breakdown | Physis | M12 (S25) |
+| Sound | impact, scraping, absorption | pragma.component-audio | with audio |
+| Look | render material, wet and charred look | pragma.component-renderer | with the engine |
+| Own sections | anything a game or a solver from outside needs | their author | any time |
+
+- **Joined by the engine.** The passport is an asset; each component gets its own section only.
+- **Nothing has to be filled in.** A value that an active solver misses is a documented default, reported once per material.
+- **Passport and state are apart.** All oak shares one passport. Temperature, wetness, charring and wear are stored for a body,
+  and only while a solver that uses them is on.
+- **Per collider or per part** of a compound, mesh or height field: an axe is wood and steel, a terrain has layers.
+- **Free to change.** The shipped set names the source of each value, and can be edited, copied or left out.
+
 ## 2. One framework for all solvers (DECISIONS #26)
 
 Every additional solver plugs in the same way. The solvers of this catalog are crates of this workspace. The
@@ -237,7 +301,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -277,9 +341,9 @@ L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
-    pragma_physics_destruct   S11 fracture, S12 structural integrity
+    pragma_physics_destruct   S11 fracture, S12 structural integrity, S26 penetration, S28 wear
     pragma_physics_fx         S16 particles, S19 vegetation
-    pragma_physics_fields     S17 force fields, S18 orbital
+    pragma_physics_fields     S17 force fields, S18 orbital, S24 surface state, S25 electricity
 L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage, plugin services
     pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
@@ -328,7 +392,13 @@ one of its solvers is on.
 | `orbital` | S18 | `pragma_physics_fields` | — |
 | `rods` | S19 rods, cables, hair | engine (L0) | — |
 | `vegetation` | S19 vegetation | `pragma_physics_fx` | `wind` |
+| `surface-state` | S24 | `pragma_physics_fields` | — |
+| `electricity` | S25 | `pragma_physics_fields` | — |
+| `penetration` | S26 | `pragma_physics_destruct` | — |
+| `wear` | S28 | `pragma_physics_destruct` | — |
 | `gpu` | GPU paths of the solvers above | `pragma_physics_gpu` | — |
+
+S27 has no feature of its own: mixtures are a setting of `compartments`, `gas` and `liquids`.
 
 Rules:
 
