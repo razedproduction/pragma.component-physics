@@ -195,6 +195,9 @@ machine) and a fault-injection run (DECISIONS #36).
       stairs, a hull, a leak that is reported; found in the background without a late frame
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
+- [ ] Soft bodies with gas and leaks, solved in a turning frame, held by a rim (PS-13, DECISIONS #77). Tests: pressure against volume, no growth and no
+      shaking at high speed, the load a tyre carries against its pressure
+- [ ] The buggy on soft tyres; cost and grip beside cylinders
 - [ ] The buggy with network driveline, real dampers and hydraulic brakes; cost beside the simple suspension
 - [ ] S26 penetration and ricochet (DECISIONS #65)
 - [ ] S29 networks (DECISIONS #75, [solvers.md](solvers.md) §1.15): rotation, liquid and gas, electric; a damper against a measured curve of a
@@ -251,7 +254,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 ## M13 — Destruction (1.6.0)
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
-- [ ] The buggy breaks: arms, a leaking damper, a lost wheel
+- [ ] The buggy breaks: arms, a leaking damper, a torn tyre, a lost wheel
 - [ ] A broken wall opens or joins compartments (DECISIONS #73); air and water are conserved
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
 - [ ] Destruction over the network (DECISIONS #69): breaks as events. Scene: a house comes down on the server, two followers and one
@@ -282,6 +285,4 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 ## Requested by plugins, not scheduled
 
-- [ ] PS-13 soft-body extensions: gas-pressure law with leak rate for closed soft bodies, solve in a
-      co-rotating frame, attachments to fast-rotating rigid bodies. Scheduled when the vehicles plugin
-      starts deformable tyres
+Nothing at present. PS-13 is in M8 since 2026-12-30 (DECISIONS #77).
