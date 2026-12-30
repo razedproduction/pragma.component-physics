@@ -143,9 +143,9 @@ from parts that exist for their own sake:
 
 ## 2. One framework for all solvers (DECISIONS #26)
 
-Every additional solver is a crate **of this workspace** on top of the engine and plugs in the same
-way. Solvers live only in the physics engine (DECISIONS #53): the `Solver` trait is sealed, so a
-new solver is added by working on Physis's code, never by a plugin:
+Every additional solver plugs in the same way. The solvers of this catalog are crates of this workspace. The
+`Solver` trait is public (DECISIONS #63), so a game or a plugin can add a solver of its own, or replace one of
+ours, without a change here:
 
 ```rust
 // Sketch.
@@ -157,6 +157,15 @@ pub trait Solver: Send + Sync {
     fn budget(&self) -> &Budget;                       // §5
 }
 ```
+
+**A solver from outside** has the same rights and the same rules as ours:
+
+- It reads and writes the channels below, may declare new fields of its own, and has budgets, levels and checkpoint state.
+- A field has one writer in a world. To replace a solver of ours, leave it out and register your own writer of its fields.
+  Two writers without a declared order are a typed error at registration.
+- Physis checks accesses and written values, isolates faults and names the solver in `PhysicsHealth`. The author answers
+  for the physics and the declared tier (§4), and can check them with the harness that tests our own solvers.
+- It needs no Cargo feature of ours (§7): it is compiled because the project depends on it. Who adds none pays nothing.
 
 Shared data between solvers goes through three channels, never by direct calls:
 

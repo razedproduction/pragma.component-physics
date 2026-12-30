@@ -158,12 +158,15 @@ machine) and a fault-injection run (DECISIONS #36).
 
 ## M8 — Framework, fields, air and water force models (1.1.0)
 
-- [ ] `pragma_physics_framework` (L1): `Solver` trait (sealed, DECISIONS #53), `FieldSampler`, force accumulator, body proxies, `StepStage`;
+- [ ] `pragma_physics_framework` (L1): `Solver` trait (public, DECISIONS #63), `FieldSampler`, force accumulator, body proxies, `StepStage`;
       graph registration (DECISIONS #26, #44, #45)
 - [ ] Plugin extension points (DECISIONS #52, [plugin-services.md](plugin-services.md) §3): public `StepStage`
       with substeps (PS-1), force accumulator for plugins (PS-3), fields for plugins (PS-14), `PhysicsFrame`
       sections, asset validators, registration checks (services, tier, accesses), extension isolation
       with `on_fault`; tested with Physis's own minimal extensions and fault injection (§6)
+- [ ] Solvers from outside (DECISIONS #63): new fields, one writer per field with a typed error for two, the test harness
+      of our solvers as a public crate or feature. Proved before the release by an example **outside of the workspace**, on the public
+      API only: one new solver and one in the place of S3 wind, with determinism, checkpoint and fault runs
 - [ ] One facade feature per solver and `gpu`; family crates compiled only when one of their solvers is on;
       `solvers.toml` manifest for the engine's settings; CI: minimal, default, `all-solvers` and each feature
       alone, `cargo tree` check of the minimal build, binary size tracked ([solvers.md](solvers.md) §7, DECISIONS #54)

@@ -1,6 +1,6 @@
 # Physics services for plugins
 
-Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
+Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53, #63.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
 Physis**. They are separate **plugins of the pragma engine**: not extensions of Physis alone,
@@ -16,12 +16,10 @@ return. What they need from the other components is agreed with those components
 
 - **Physis knows no domain.** No wheel, engine, tyre, muscle, behaviour or ragdoll type exists in
   this repository. A plugin builds them from generic services.
-- **Solvers stay in the engine** (DECISIONS #53). A plugin computes forces and targets **for its own
-  items** in its stages: tyre forces, a driveline, muscles. It never adds a solver of the world's
-  physics (fields, media, heat, destruction, constraints, integration). A new solver is added to
-  the engine code in this repository, as a crate of this workspace; the `Solver` trait is sealed
-  and cannot be implemented outside it. When a plugin needs a new physical phenomenon, the request
-  is for a solver in Physis, not for an extension point.
+- **Stages for its own items, a solver for the world** (DECISIONS #63). A plugin computes forces and targets
+  **for its own items** in its stages: tyre forces, a driveline, muscles. For a new phenomenon of the world
+  (a field, a medium, heat) it registers a solver of its own through the public `Solver` trait, or replaces
+  one of ours ([solvers.md](solvers.md) §2). A solver that many need may still be asked for in Physis; nobody has to wait for it.
 - **One-way dependency.** A plugin depends on the published Physis API
   (`pragma_physics_framework` and the engine crates); Physis never depends on a plugin, and builds,
   tests and ships without any.
@@ -41,7 +39,8 @@ return. What they need from the other components is agreed with those components
 |---|---|
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
 | Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Physis** (this document) |
-| Every physics solver (core and additional, solvers.md) | **Physis**, in its own code only (DECISIONS #53) |
+| The physics core and the solvers of the catalog (solvers.md) | **Physis** (DECISIONS #53) |
+| A solver from outside: its physics and its declared tier | its author (DECISIONS #63); Physis isolates its faults |
 | Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugins-vehicles` |
 | Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugins-characters` |
 | Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` or the matching `PhysicsCommands` (§3), called by whatever hosts it |
@@ -54,6 +53,7 @@ that the asset component loads ends up calling the same `register_*` functions a
 | Extension | What it is | Used by |
 |---|---|---|
 | **In-step stage** (`StepStage`, DECISIONS #45) | Code run **inside every physics step**, before the solver, on the current state, optionally substepped (1–16×). It reads frozen body state and writes forces, impulses, motor targets and joint parameters that act **in the same step**. Its work runs as tasks of the executor, in parallel over the plugin's own items | vehicle tyres and driveline; character sensors and controllers |
+| **Solver** (`Solver`, DECISIONS #63) | A solver of the world's physics from outside, beside ours or in the place of one: fields, forces through the accumulator, budgets, levels ([solvers.md](solvers.md) §2) | games and plugins with physics of their own |
 | **Frame section** | A typed section of `PhysicsFrame` for the plugin's events and telemetry, written by its stage and sorted like the core's events | vehicle telemetry and events; character events |
 | **Checkpoint state** (`PluginState`) | The plugin's per-world state, serialized into checkpoints and hashed into `state_hash`, so replays, rollback and desync detection cover it | every plugin with state |
 | **Asset validation** | Validators for the plugin's assets, run with the core's input policy (fault-tolerance §3.1) | `VehicleProfile`, `CharacterProfile` |
@@ -126,7 +126,8 @@ controllers, profiles, reference comparison.
 ## 6. Testing
 
 - Physis tests every service and extension point with **minimal test extensions** of its own:
-  a stage that applies a spring force, a stage that drives a PD motor, a section that records events.
+  a stage that applies a spring force, a stage that drives a PD motor, a section that records events, a solver from outside that
+  replaces one of ours.
   These cover determinism on 1 and N workers, checkpoint round trips with plugin state, and fault
   injection in a stage (panic, NaN, divergence → rollback, disable, report).
 - The plugins test their own behaviour against Physis's published versions. A plugin's regression
