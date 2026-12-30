@@ -7,8 +7,8 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
-- Design: planet air S23, a coarse grid over a whole planet that the regions of the weather solver start from, planned
-  for M16 (DECISIONS #60).
+- Design: no solver for a whole planet; a game can build such a world from its own gravity, regions and surroundings
+  (DECISIONS #62).
 - Design: weather solver S22 with clouds, rain, snow, storms and lightning, planned for M10
   (DECISIONS #59).
 - `docs/plugin-services.md`: the extension points and services PS-1 to PS-16 that physics plugins

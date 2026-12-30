@@ -34,7 +34,6 @@ GPU = compute on pragma_rhi with a CPU fallback at lower resolution (§3).
 | S5 | **Gas and smoke dynamics** (added) | Sparse Eulerian grid (stable fluids, MacCormack advection, vorticity confinement), density, temperature, buoyancy of hot gas | GPU | fire (S9), visuals, wind (S3) locally |
 | S6 | **Blast waves** (added) | Explosions as a pressure front: overpressure and impulse vs distance (Friedlander), occlusion by geometry via the compartment graph (S2) and rays; impulses on bodies, breaks (S11) | CPU | rigid bodies, destruction, audio |
 | S22 | **Weather** (owner) | Moist air on a coarse grid: humidity carried by the wind, clouds where the air saturates, rain and snow, convective storms, lightning events, gust fronts (§1.9) | CPU | S1, S3, S8b, S9, S14, S16, renderer clouds, audio, gameplay |
-| S23 | **Planet air** (owner) | A very coarse grid over a whole planet: temperature, pressure, prevailing wind, humidity, clouds, snow and ice; day and night, seasons, climate zones; gives S22 its surroundings (§1.10) | CPU | S1, S3, S22, renderer (weather map of the planet), gameplay |
 
 ### 1.3 Water and liquids
 
@@ -131,48 +130,16 @@ clouds without S22, from its own settings.
 particles (S16 or the renderer), not S22. Tornadoes and hurricanes are authored volumes in S3 that
 S22 can place. Smoke and gas near the player are S5. 2D games use level 1.
 
-### 1.10 A whole planet (S23, DECISIONS #60)
+### 1.10 Worlds that a game makes itself
 
-Nobody can compute a planet in detail, so there are two scales. S23 keeps a rough state of all of it, and
-the regions near the players have the detailed solvers. A storm can rage on one side while the other
-is clear, and the storm is still there when the player comes back.
+There is no solver for a whole planet (DECISIONS #62). A game that wants one, or a world of any other shape, builds it
+from parts that exist for their own sake:
 
-**Model.** A cube sphere with cells of some 100 km on a planet like the Earth and one to three layers: some
-25,000 cells for the first version, to be set by measurement. The state is temperature, pressure, wind,
-humidity, cloud water, and snow and ice on the ground. What drives it is the sun by latitude, hour and
-season (from S18, or from a given orbit and tilt), the turning of the planet, the height of the ground
-and where there is sea. Climate zones and trade winds may come out of that or be given as a map: the game
-decides, and a given map always wins.
-
-**Levels** (§5):
-
-| Level | What runs |
-|---|---|
-| 0 | off: regions take their surroundings from settings, as in §1.9 |
-| 1 | a given climate map with day, night and seasons, no grid |
-| 2 | the grid |
-
-**From the planet to a region and back.** When a region of S22 opens, it starts from the cells of S23 below it,
-and S23 is its surroundings at the edges for as long as it lives: this replaces the authored pressure
-systems and fronts of §1.9. While it is open, its mean values go back into those cells. When it closes, they
-stay as the last of it. What a region loses in detail is lost; water and heat are not.
-
-**The other solvers on a sphere.** Detailed regions stay flat boxes in a frame of their own on the surface, with
-"up" from the planet (S17). They are small beside its radius, and a new one opens before the player leaves the old one. A region larger than
-its flatness allows is an error, not a wrong result. Ocean (S8a) and shallow water (S8b) work in the same frames.
-
-**Rate and determinism.** One step for many ticks, spread over them. Tier A: the CPU, a seeded generator, no
-wall clock. The state is part of the snapshot. Time can be sped up for a planet that nobody is near.
-
-**Outputs:** the surroundings of S22, S1 and S3; the weather map of the planet (coverage, type and density of clouds, snow and
-ice) in `PhysicsFrame`, which the renderer shows from orbit and on the ground; averages for gameplay.
-
-**Not here:** the shape of the land. Plate tectonics and erosion over ages are a generator that runs before the
-game, outside Physis. S14 and S8b change the ground while playing, near the player. No forecast and no climate
-science: it has to look right and stay stable for years of game time.
-
-Out of scope: weather forecasting and scientific climate models, engineering CFD and FEA accuracy, electromagnetism beyond magnets, chemistry beyond
-combustion, molecular or relativistic physics.
+- **Its own gravity:** S17 takes a field from the game, a point as well as any function of the place, so "up" can differ from
+  place to place.
+- **Regions in frames:** the detailed solvers work in flat boxes with a frame of their own. A game may open, move and close them.
+- **Its own surroundings:** what lies around a region of S22, S1 and S3 (temperature, pressure, wind, humidity, clouds) comes from
+  settings or from values that the game sets each step. When a region closes, the game can read its means and keep them.
 
 ## 2. One framework for all solvers (DECISIONS #26)
 
@@ -202,7 +169,7 @@ Shared data between solvers goes through three channels, never by direct calls:
 Tick order (each arrow is a frame-graph edge, so conflicts fail at `build()`):
 
 ```
-fields (S1,S2,S3,S22,S23) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; plugin in-step stages)
+fields (S1,S2,S3,S22) ─► force models (S4,S6,S7,S17) ─► core step (rigid, soft, joints; plugin in-step stages)
      ─► GPU media (S5,S8,S13,S16: dispatched, read back next tick) ─► thermal/destruction (S9–S12)
      ─► events (PhysicsFrame: fluid, structural, media) ─► audio / renderer / gameplay
 ```
@@ -261,7 +228,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S23), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -297,7 +264,7 @@ the same solver, and runs the GPU version for presentation.
 ```
 L4  pragma_physics            facade: one feature per solver (§7)
 L3  pragma_physics_graph      frame-graph tasks for the core and every enabled solver
-L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast, S22 weather, S23 planet air
+L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, S6 blast, S22 weather
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
@@ -337,7 +304,6 @@ one of its solvers is on.
 | `gas` | S5 | `pragma_physics_media` | — |
 | `blast` | S6 | `pragma_physics_air` | — |
 | `weather` | S22 | `pragma_physics_air` | `atmosphere` |
-| `planet-air` | S23 | `pragma_physics_air` | `weather` |
 | `hydro` | S7 | `pragma_physics_water` | — |
 | `ocean` | S8a | `pragma_physics_water` | — |
 | `shallow-water` | S8b | `pragma_physics_water` | — |

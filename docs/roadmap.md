@@ -29,7 +29,7 @@ milestones below.
 | M13 | 1.6.0 | Destruction: fracture, structural integrity, debris | 📋 |
 | M14 | 1.7.0 | Rods, cables, hair | 📋 |
 | M15 | 1.8.0 | Terrain, vegetation, dense wind, particles | 📋 |
-| M16 | 1.9.0 | Orbital mechanics, planet air, modal analysis tool, GPU rigid debris | 📋 |
+| M16 | 1.9.0 | Orbital mechanics, modal analysis tool, GPU rigid debris | 📋 |
 
 ---
 
@@ -151,7 +151,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 ## Additional solvers (after 1.0)
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
-(DECISIONS #24–#30). Solver numbers (S1…S23) refer to its §1. Each milestone is additive (a minor
+(DECISIONS #24–#30). Solver numbers (S1…S22) refer to its §1. Each milestone is additive (a minor
 release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
@@ -227,10 +227,8 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 ## M16 — Long tail (1.9.0)
 
 - [ ] S18 orbital mechanics (f64, symplectic integrator)
-- [ ] S23 planet air, levels 0–2 ([solvers.md](solvers.md) §1.10, DECISIONS #60): grid on a cube sphere, day, night and
-      seasons, regions of S22 opened from it and closed into it, weather map in `PhysicsFrame`. Tests: water and heat are
-      conserved over opening and closing, no drift over 100 years of game time, no seam at the edges of the cube,
-      identical results on 1, 2 and N workers, snapshot and restore; budget measured beside a full scene
+- [ ] What a game needs for a world of its own shape ([solvers.md](solvers.md) §1.10, DECISIONS #62): an example with gravity from
+      the game, a region in a moving frame, and surroundings that the game sets and reads back
 - [ ] S21 offline FEM modal analysis tool (audio N13)
 - [ ] Optional GPU rigid-body mode for massive debris (tier B)
 
