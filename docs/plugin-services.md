@@ -81,7 +81,8 @@ body → island → extension or solver → world (FT4).
   drops to a passive ragdoll; a vehicle's driveline is reset to rolling with the chassis.
 - Every fault is listed in `PhysicsHealth` with the extension and item. The world never stops.
 
-Budgets. A stage declares its work counts (items, substeps). In `Strict` and `SameMachine` worlds
+Budgets. A stage declares its work counts (items, substeps). Levels change by themselves only where the developer switched that
+on (DECISIONS #68). In `Strict` and `SameMachine` worlds
 levels and LOD come from those counts and from replicated points of interest, never from wall time
 (DECISIONS #37). The points of interest are a service (PS-15).
 

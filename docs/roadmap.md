@@ -174,6 +174,9 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] One facade feature per solver and `gpu`; family crates compiled only when one of their solvers is on;
       `solvers.toml` manifest for the engine's settings; CI: minimal, default, `all-solvers` and each feature
       alone, `cargo tree` check of the minimal build, binary size tracked ([solvers.md](solvers.md) §7, DECISIONS #54)
+- [ ] Accuracy chosen by the developer (DECISIONS #68): every deciding value open, levels as ready sets, per platform; over budget is
+      reported and nothing is lowered; the automatic ladder off by default. A table of measured error and time for each solver,
+      here and in every later milestone
 - [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28); levels in tier A
       worlds from work counts, not wall time (#37); solver isolation on faults (#36)
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)

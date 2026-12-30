@@ -309,22 +309,26 @@ Rule: tier C never writes the force accumulator; tier B writes it only in `SameM
 worlds (DECISIONS #46) — a `Strict` (networked) world couples gameplay through the tier A fallback of
 the same solver, and runs the GPU version for presentation.
 
-## 5. Real time: budgets, levels, LOD (DECISIONS #28)
+## 5. Real time: budgets, levels, LOD (DECISIONS #28, #68)
 
-"Almost everything, fast" holds only with explicit budgets:
-
+- **The developer chooses the accuracy** for the hardware of the project: step and substeps, iterations, grid and particle sizes,
+  distances and rate of each solver are open, and can differ per target platform. Nothing is lowered by itself.
+- **We provide accuracy and speed.** Each solver has a table of its settings with the measured error against a reference (an exact
+  solution, an experiment or a much finer run) and the time on named hardware.
 - **Budgets.** Each solver has a CPU and a GPU time budget per tick (from timestamp queries and pool
-  stats). A solver over budget drops to its next quality level the next tick; under budget for a
-  while, it climbs back. Same mechanism as audio's quality ladder (audio DECISIONS #19).
-  **In `Strict` and `SameMachine` worlds levels never follow wall time** (DECISIONS #37, #46): they follow work counts or
+  stats). A solver over budget is reported with its time and goes on as chosen. **Off by default:** an automatic
+  ladder that drops a level over budget and climbs back later, between limits the developer sets.
+  **In `Strict` and `SameMachine` worlds the ladder never follows wall time** (DECISIONS #37, #46): levels follow work counts or
   are set by the game and replicated; wall-clock budgets apply only to `Local` worlds (DECISIONS
   #46) and to tier C solvers.
 - **Faults.** A solver that panics, diverges or loses its GPU is isolated: GPU → CPU fallback,
   otherwise level 0 with neutral fields; the core keeps stepping ([fault-tolerance.md](fault-tolerance.md), DECISIONS #36).
-- **Levels.** Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
+- **Levels.** Ready sets of the values above, free to change. Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
   `docs/physics.md` §1.1). Example S8: 0 none, 1 flat water plane + buoyancy, 2 FFT ocean + SWE at
   low res, 3 SWE high res + FLIP splashes.
-- **Spatial LOD.** Simulation regions around points of interest (player, camera, active events):
+- **One world, one choice.** In a `Strict` world the settings that change its state are the same for all peers, for the weakest
+  hardware the project supports. What is only seen (tier C, GPU versions for presentation) may differ from player to player.
+- **Spatial LOD.** Its distances are settings too, and it can be switched off. Simulation regions around points of interest (player, camera, active events):
   full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate
   only where something happens. In `Strict` and `SameMachine` worlds the points of interest are replicated game state,
   never a peer's own camera (DECISIONS #37).
