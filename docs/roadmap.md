@@ -183,6 +183,8 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] Couplings of this milestone, each with a scene and a test ([solvers.md](solvers.md) §1.12, DECISIONS #66); the same holds for
       every later milestone
 - [ ] S7 hydrodynamics of bodies against a flat or analytic water surface: buoyancy, drag, slamming
+- [ ] Recorded simulations, first part (DECISIONS #67, [solvers.md](solvers.md) §5.1): bodies and soft bodies, playback, compression to a set
+      error, format agreed with assets
 - [ ] Audio contract: `medium_at`, `Atmosphere`, wind (N7, N8)
 
 ## M9 — GPU foundation (1.2.0)
@@ -212,6 +214,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] S8c liquids (FLIP/APIC, PBF splashes), S5 gas and smoke, S13 granular (MPM)
 - [ ] S27 mixtures: gases in compartments and smoke, liquids side by side, viscosity by temperature
 - [ ] Two-way coupling with rigid bodies through proxies and the force accumulator
+- [ ] Recorded liquids, smoke and fire, streamed in parts (DECISIONS #67)
 - [ ] Shared buffers with pragma.component-renderer (surface, density, particles)
 
 ## M12 — Heat (1.5.0)
@@ -226,6 +229,8 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
+- [ ] Hand-over from a recording to live physics (DECISIONS #67). Scene: a recorded collapse that a live car drives into; same
+      result on 1 and N workers, no jump in pose or velocity
 - [ ] The chain scene of [solvers.md](solvers.md) §1.12 runs whole: lightning, fire, wind, rain, a charred beam, a falling roof
 - [ ] Audio N9 structural events with pieces and energy
 

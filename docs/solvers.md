@@ -332,6 +332,18 @@ the same solver, and runs the GPU version for presentation.
   (`PhysicsCapabilities`), which is what audio's contract expects (MEDIA, ATMOSPHERE, WIND_FIELD,
   FLUID_EVENTS, FRACTURE, SOFT_BODIES, MODAL_MODELS).
 
+### 5.1 Recorded simulations (DECISIONS #67)
+
+- **Recording.** The same solvers run without budgets, with finer grids, more particles and smaller steps than a game could use,
+  as long as it takes. It can be cancelled, and goes on from its last checkpoint.
+- **What is stored.** Motion of bodies and pieces, shapes of soft bodies, surfaces of liquids, volumes of smoke and fire, and the
+  events for audio and gameplay. Compressed to an error that the developer sets, cut in time so that parts can be streamed.
+- **Playback.** Forward, backward, slower, from any time. Recorded bodies are kinematic: live bodies collide with them.
+- **Hand-over.** A touched or broken piece leaves the recording with its pose, velocity and state and becomes a live body. What it
+  held up follows through the support graph (S12). Smoke and liquids stay recorded; live bodies do not change them.
+- **Determinism.** Playback and hand-over are tier A, also when the recording was made on a GPU: all peers read the same file.
+- **Limits.** Not the quality of film tools: the models are those of §1. Long recordings of liquids and smoke are large.
+
 ## 6. Crates and layers (DECISIONS #4, #44)
 
 ```
