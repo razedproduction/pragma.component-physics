@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: contacts and events for sound, GPU time as a setting (DECISIONS #71).
 - Design: the data that the renderer gets from Physis (DECISIONS #70).
 - Design: in networked games the server's physics counts; `Strict` worlds stay as a choice (DECISIONS #69).
 - Design: the developer chooses the accuracy of the solvers, nothing is lowered by itself (DECISIONS #68).

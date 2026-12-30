@@ -199,6 +199,8 @@ machine) and a fault-injection run (DECISIONS #36).
 Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] `pragma_physics_gpu`: sort, scan, compaction, grids, fixed-order reductions; CPU reference of every kernel
+- [ ] GPU time as a share set by the developer, long work cut into parts; how long graphics wait for the first solver, measured on one queue
+      (DECISIONS #71)
 - [ ] World and body SDFs; body proxies uploaded once per step
 - [ ] Async dispatch/readback coupling one tick late; CPU fallback switch per solver
 - [ ] Tier B harness: same-adapter reproducibility test; null-backend golden runs

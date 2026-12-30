@@ -263,7 +263,7 @@ contract (class A) cannot be held across GPU vendors. A GPU rigid-body mode for 
 
 ### 3.2 How it runs
 
-- Through **pragma_rhi** compute pipelines (WGSL validated by naga), recorded as frame-graph tasks;
+- Through **pragma_rhi** compute pipelines (Slang, compiled to SPIR-V; DECISIONS #71), recorded as frame-graph tasks;
   physics owns no device, queue or thread of its own.
 - **Async:** dispatch in tick N, read back in tick N+1 (rhi's asynchronous readback); results the
   renderer needs (water surface, smoke density, particles) stay on the GPU and are shared with
@@ -343,6 +343,7 @@ the same solver, and runs the GPU version for presentation.
   asset. Pieces made at run time are built again from the same input and seed (tier A), or sent.
 - **Correction.** A body can be set back to an earlier step and computed again with the later inputs, for a few bodies and not the
   whole world.
+- **Contacts for sound and looks.** The follower finds contacts itself, so that things sound and spark; they change nothing.
 - **Joining late.** A checkpoint holds the whole state, already broken buildings too.
 
 The other model stays: in a `Strict` world only inputs are sent and each machine computes the same.
