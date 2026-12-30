@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: how materials answer a load, dents in rigid bodies (DECISIONS #79).
 - Design: large scenes, goals and the limits of work on speed (DECISIONS #78).
 - Design: soft bodies with gas inside and soft tyres (DECISIONS #77).
 - Design: a buggy whose whole running gear is computed, as a scene for tests and samples (DECISIONS #76).

@@ -112,7 +112,8 @@ warm step; no bench slower than the M0 baseline beyond the gate.
       takes them, smoothing. Test: a second world follows the first with loss, delay and wrong order of the data
 - [ ] `MaterialId` and the optional material-pair table (DECISIONS #15)
 - [ ] Material passport (DECISIONS #64, [solvers.md](solvers.md) §1.13): the format with optional, versioned sections and sections from
-      outside, the mechanics section, a material per collider or part, a shipped set with named sources. Tests: a stored
+      outside, the mechanics section with limits in SI units (DECISIONS #79), a material per collider or part, a shipped set with named sources. Tests: a
+      soft body answers the same at half and double step within a stated error; a stored
       passport with an unknown or a new section still loads; a missing value is reported once; a change while running gives the same
       result on 1 and N workers, a bad value leaves the old passport (DECISIONS #72). The format is agreed with
       assets, audio, the renderer and the engine before it is fixed
@@ -172,7 +173,7 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
 ## Additional solvers (after 1.0)
 
 The catalog, framework, GPU design and determinism tiers are in [solvers.md](solvers.md)
-(DECISIONS #24–#30). Solver numbers (S1…S29) refer to its §1. Each milestone is additive (a minor
+(DECISIONS #24–#30). Solver numbers (S1…S30) refer to its §1. Each milestone is additive (a minor
 release), behind its own facade feature, with reference scenes, golden hashes for its tier, benches,
 a budget test (the solver stays within its budget at every quality level on the reference
 machine) and a fault-injection run (DECISIONS #36).
@@ -265,6 +266,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 - [ ] The buggy breaks: arms, a leaking damper, a torn tyre, a lost wheel
 - [ ] A broken wall opens or joins compartments (DECISIONS #73); air and water are conserved
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
+- [ ] S30 dents in rigid bodies, levels 1 to 4 behind one setting, the tests of [solvers.md](solvers.md) §1.17 (DECISIONS #79)
 - [ ] Destruction over the network (DECISIONS #69): breaks as events. Scene: a house comes down on the server, two followers and one
       who joins late see the same ruin; traffic measured
 - [ ] Hand-over from a recording to live physics (DECISIONS #67). Scene: a recorded collapse that a live car drives into; same

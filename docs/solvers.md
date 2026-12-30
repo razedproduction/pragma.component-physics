@@ -151,6 +151,7 @@ from parts that exist for their own sake:
 | S27 | **Mixtures** | Shares of a few named substances. Gases in compartments and smoke: oxygen, poisonous and burning gas. Liquids: oil on water, viscosity by temperature as in lava. One substance costs nothing extra | CPU (S2), GPU (S5, S8c) | S9 (needs oxygen, burns gas), S6, gameplay |
 | S28 | **Wear** | Fatigue from repeated load, rust from wetness and time, weakening by heat, as a factor on the strength in the passport | CPU | joints, S11, S12, renderer |
 | S29 | **Networks** | Shafts, pipes and wires as one network (§1.15) | CPU | joints, bodies, S9, audio, gameplay |
+| S30 | **Dents** | A hit above the limit of springing back presses a rigid body in, by energy, thickness and shape; mass stays, inertia and collider follow (§1.17, DECISIONS #79) | CPU | contacts, S12, S29 (a bent pipe), renderer, audio |
 
 Oxygen, wetness or wear are never needed to use another solver: without S27 fire always has air, without S24 all is dry.
 
@@ -180,7 +181,9 @@ The couplings make multiphysics of these solvers. Each has a small scene and a t
 | S9, S10 | S8c, bodies | ice melts to water, lava turns to stone | M12 |
 | S29 networks | S9 | oil and wires grow warm; warm oil damps less | M12 |
 | S26, S11 | S29 | a hit pipe leaks, a cut wire is dead | M13 |
+| S9 heat | S30, soft bodies | hot steel bends, cold rubber is stiff | M13 |
 | S9 heat | S11, S12 | a charred beam and hot steel carry less | M13 |
+| contacts, S6 | S30 | a hit or a blast dents doors, barrels, armour | M13 |
 | S6, S26 | S11 | glass breaks, walls get holes | M13 |
 | S11, S12 | S2, S8b | a broken wall opens a room, a broken dam floods | M13 |
 | S22, S8b | S14 terrain | snow lies, rain makes mud, water washes away | M15 |
@@ -194,7 +197,7 @@ roof comes down. It grows with the milestones and runs whole from M13. Whatever 
 
 | Section | Values | Owner | Comes |
 |---|---|---|---|
-| Mechanics | density, friction, restitution, stiffness, strength, brittleness, hardness | Physis | M3 |
+| Mechanics | density, friction, rebound, stiffness, limits of springing back and of breaking (tension and compression), stretch at break, loss of energy, hardness; by choice direction of fibres and speed of the load (DECISIONS #79) | Physis | M3 |
 | Water | soaking, drying, permeability | Physis | M10 (S24) |
 | Heat | conductivity, capacity, temperatures of ignition, melting and boiling, fuel | Physis | M12 (S9) |
 | Electricity | conductivity dry and wet, breakdown | Physis | M12 (S25) |
@@ -250,6 +253,20 @@ work, heat and what is stored, within the tolerance of the test.
 Tyres also: half the pressure on sand, a stone at speed, wheels turning at 200 km/h on a stand without shaking.
 **Measured:** drift of every joint, travel and force of each damper, energy, time for one buggy, equal results on 1 and N workers. A view
 colours the parts by load. The same buggy with a simple suspension stands beside it, to show the price of the full one.
+
+### 1.17 From load to dent and break (DECISIONS #79)
+
+| Level | What happens | Cost | Comes |
+|---|---|---|---|
+| 1 | whole or broken, by the strength of a hit | next to nothing | M13 |
+| 2 | dents in a rigid body | only at a hit | M13 |
+| 3 | soft body: bends, stays bent, tears | high, while awake | exists; values of the passport from M3 |
+| 4 | FEM | very high, for few parts | exists as an experiment |
+
+- **Thickness** of shells is given, since a collider does not tell a sheet from a block.
+- **Dents** have a limit in depth and in detail per body. They are part of checkpoints, and go over the network as hits, not as shapes.
+- **Tests against formulas and tables:** a beam bends, a rod is stretched until it breaks, a cube is pressed, a ball falls on a sheet. For
+  level 3 and 4 the same result within the stated error at half and double step and iterations.
 
 ## 2. One framework for all solvers (DECISIONS #26)
 
@@ -367,7 +384,7 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28, S29), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28, S29, S30), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -442,7 +459,7 @@ L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
-    pragma_physics_destruct   S11 fracture, S12 structural integrity, S26 penetration, S28 wear
+    pragma_physics_destruct   S11 fracture, S12 structural integrity, S26 penetration, S28 wear, S30 dents
     pragma_physics_fx         S16 particles, S19 vegetation
     pragma_physics_fields     S17 force fields, S18 orbital, S24 surface state, S29 networks with S25
 L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage, plugin services
@@ -497,6 +514,7 @@ one of its solvers is on.
 | `networks` | S29 with S25 | `pragma_physics_fields` | — |
 | `penetration` | S26 | `pragma_physics_destruct` | — |
 | `wear` | S28 | `pragma_physics_destruct` | — |
+| `dents` | S30 | `pragma_physics_destruct` | — |
 | `gpu` | GPU paths of the solvers above | `pragma_physics_gpu` | — |
 
 S27 has no feature of its own: mixtures are a setting of `compartments`, `gas` and `liquids`.
