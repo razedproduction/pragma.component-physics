@@ -309,6 +309,24 @@ Rule: tier C never writes the force accumulator; tier B writes it only in `SameM
 worlds (DECISIONS #46) — a `Strict` (networked) world couples gameplay through the tier A fallback of
 the same solver, and runs the GPU version for presentation.
 
+### 4.1 Networked games: the server decides (DECISIONS #69)
+
+| Part | On the server | On a player's machine |
+|---|---|---|
+| Bodies, joints, destruction, water levels, fire | computed, without a GPU | taken over, smoothed between two states |
+| What the player controls | computed from the inputs, decides | predicted at once, corrected when the server differs |
+| Small debris, splashes, smoke, cloth without effect on play | not computed | computed locally, at the player's own quality |
+
+- **Changes only.** After a step the server gets the bodies that changed, with pose and velocity to a chosen precision. Sleeping bodies cost
+  nothing. The network layer picks what each player needs.
+- **Destruction as events.** A break is sent as which joints broke and with what impulse; pieces are known to both sides from the
+  asset. Pieces made at run time are built again from the same input and seed (tier A), or sent.
+- **Correction.** A body can be set back to an earlier step and computed again with the later inputs, for a few bodies and not the
+  whole world.
+- **Joining late.** A checkpoint holds the whole state, already broken buildings too.
+
+The other model stays: in a `Strict` world only inputs are sent and each machine computes the same.
+
 ## 5. Real time: budgets, levels, LOD (DECISIONS #28, #68)
 
 - **The developer chooses the accuracy** for the hardware of the project: step and substeps, iterations, grid and particle sizes,
@@ -326,7 +344,7 @@ the same solver, and runs the GPU version for presentation.
 - **Levels.** Ready sets of the values above, free to change. Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
   `docs/physics.md` §1.1). Example S8: 0 none, 1 flat water plane + buoyancy, 2 FFT ocean + SWE at
   low res, 3 SWE high res + FLIP splashes.
-- **One world, one choice.** In a `Strict` world the settings that change its state are the same for all peers, for the weakest
+- **One world, one choice.** In a `Strict` world (not where the server decides, §4.1) the settings that change its state are the same for all peers, for the weakest
   hardware the project supports. What is only seen (tier C, GPU versions for presentation) may differ from player to player.
 - **Spatial LOD.** Its distances are settings too, and it can be switched off. Simulation regions around points of interest (player, camera, active events):
   full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate

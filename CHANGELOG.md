@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: in networked games the server's physics counts; `Strict` worlds stay as a choice (DECISIONS #69).
 - Design: the developer chooses the accuracy of the solvers, nothing is lowered by itself (DECISIONS #68).
 - Design: simulations recorded by our own solvers, with a hand-over to live physics (DECISIONS #67).
 - Design: material passport (DECISIONS #64), surface state, electricity, penetration, mixtures and wear (#65), a tested table of couplings (#66).

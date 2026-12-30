@@ -101,6 +101,8 @@ warm step; no bench slower than the M0 baseline beyond the gate.
       flags; callback adapter for one release
 - [ ] World sync modes `Strict` / `SameMachine` / `Local`; commands stamped with the step index, no
       dropped time in `Strict` (DECISIONS #46, #47); per-step state hash in `PhysicsFrame`
+- [ ] The server decides (DECISIONS #69, [solvers.md](solvers.md) §4.1), first part: changed bodies of a step as data, a world that
+      takes them, smoothing. Test: a second world follows the first with loss, delay and wrong order of the data
 - [ ] `MaterialId` and the optional material-pair table (DECISIONS #15)
 - [ ] Material passport (DECISIONS #64, [solvers.md](solvers.md) §1.13): the format with optional, versioned sections and sections from
       outside, the mechanics section, a material per collider or part, a shipped set with named sources. Tests: a stored
@@ -136,6 +138,8 @@ Depends on pragma.component-math M3 (`Isometry3`, `DIsometry3`, `Aabb`, `Ray`).
       and whatever M0–M5 benches show)
 - [ ] Fuzzing of the command queue (with fault injection) and of the BVH against a linear-scan oracle;
       nightly soak with injected faults
+- [ ] The server decides, second part: prediction and correction of a few bodies, late joining from a checkpoint; bytes per step and
+      server time measured with 1000 moving bodies
 - [ ] Checkpoints, command log, exact replay, crash notes, per-tick state hash for network resync
       (fault-tolerance.md §4)
 - [ ] Speed-ups P12–P17 behind the bench gate (audit §3)
@@ -232,6 +236,8 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
+- [ ] Destruction over the network (DECISIONS #69): breaks as events. Scene: a house comes down on the server, two followers and one
+      who joins late see the same ruin; traffic measured
 - [ ] Hand-over from a recording to live physics (DECISIONS #67). Scene: a recorded collapse that a live car drives into; same
       result on 1 and N workers, no jump in pose or velocity
 - [ ] The chain scene of [solvers.md](solvers.md) §1.12 runs whole: lightning, fire, wind, rain, a charred beam, a falling roof
