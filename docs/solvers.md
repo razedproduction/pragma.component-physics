@@ -203,6 +203,7 @@ roof comes down. It grows with the milestones and runs whole from M13. Whatever 
 - **Passport and state are apart.** All oak shares one passport. Temperature, wetness, charring and wear are stored for a body,
   and only while a solver that uses them is on.
 - **Per collider or per part** of a compound, mesh or height field: an axe is wood and steel, a terrain has layers.
+- **Changed while running** (DECISIONS #72): between two steps, all or nothing. Values carry name, unit and range for tools.
 - **Free to change.** The shipped set names the source of each value, and can be edited, copied or left out.
 
 ## 2. One framework for all solvers (DECISIONS #26)

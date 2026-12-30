@@ -106,7 +106,8 @@ warm step; no bench slower than the M0 baseline beyond the gate.
 - [ ] `MaterialId` and the optional material-pair table (DECISIONS #15)
 - [ ] Material passport (DECISIONS #64, [solvers.md](solvers.md) §1.13): the format with optional, versioned sections and sections from
       outside, the mechanics section, a material per collider or part, a shipped set with named sources. Tests: a stored
-      passport with an unknown or a new section still loads; a missing value is reported once. The format is agreed with
+      passport with an unknown or a new section still loads; a missing value is reported once; a change while running gives the same
+      result on 1 and N workers, a bad value leaves the old passport (DECISIONS #72). The format is agreed with
       assets, audio, the renderer and the engine before it is fixed
 - [ ] Hooks documented as pure, per-pair context (audit F10)
 - [ ] Plugin services, first set (DECISIONS #52): the in-step stage point inside the pipeline (PS-1,
