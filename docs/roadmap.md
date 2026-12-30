@@ -185,6 +185,8 @@ machine) and a fault-injection run (DECISIONS #36).
 - [ ] Budgets, quality levels, spatial LOD regions, `PhysicsCapabilities` (DECISIONS #28); levels in tier A
       worlds from work counts, not wall time (#37); solver isolation on faults (#36)
 - [ ] S1 atmosphere, S2 pressure compartments with flooding, S3 wind field (CPU, coarse)
+- [ ] Compartments by hand and found between colliders, corrected by hand, doors as openings (DECISIONS #73). Tests: a house with
+      stairs, a hull, a leak that is reported; found in the background without a late frame
 - [ ] S4 aerodynamics: shape drag/lift, Magnus, surface panels, blade-element rotors, ground effect
 - [ ] S6 blast waves; S17 force fields
 - [ ] S26 penetration and ricochet (DECISIONS #65)
@@ -240,6 +242,7 @@ Prerequisite: the pragma_rhi additions of solvers.md §3.4.
 ## M13 — Destruction (1.6.0)
 
 - [ ] S11 fracture (pre-fractured + runtime), glue joints with break thresholds
+- [ ] A broken wall opens or joins compartments (DECISIONS #73); air and water are conserved
 - [ ] S12 structural integrity (support graph, collapse); debris LOD into S16
 - [ ] Destruction over the network (DECISIONS #69): breaks as events. Scene: a house comes down on the server, two followers and one
       who joins late see the same ruin; traffic measured

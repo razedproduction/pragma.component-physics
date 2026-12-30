@@ -7,6 +7,7 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: compartments placed by hand or found between walls (DECISIONS #73).
 - Design: passports can be changed while a world runs (DECISIONS #72).
 - Design: contacts and events for sound, GPU time as a setting (DECISIONS #71).
 - Design: the data that the renderer gets from Physis (DECISIONS #70).

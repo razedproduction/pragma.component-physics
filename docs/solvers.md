@@ -206,6 +206,14 @@ roof comes down. It grows with the milestones and runs whole from M13. Whatever 
 - **Changed while running** (DECISIONS #72): between two steps, all or nothing. Values carry name, unit and range for tools.
 - **Free to change.** The shipped set names the source of each value, and can be edited, copied or left out.
 
+### 1.14 Compartments: where they come from (DECISIONS #73)
+
+- **By hand:** volumes and openings, for a game that wants few and exact ones.
+- **Found:** a search over a grid of a chosen cell size, offline in the editor or in the background while running. Each closed space becomes
+  a compartment, each narrow passage an opening. A leak is shown with its place.
+- **After a break** only the surroundings of the broken wall are searched again. The amount of air and water is the same before and after.
+- **Price:** the search costs, the running solver hardly: a compartment is a few numbers. Water in it is level; waves and splashes need S8c.
+
 ## 2. One framework for all solvers (DECISIONS #26)
 
 Every additional solver plugs in the same way. The solvers of this catalog are crates of this workspace. The
