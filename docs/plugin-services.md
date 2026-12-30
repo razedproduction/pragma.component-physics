@@ -1,6 +1,6 @@
 # Physics services for plugins
 
-Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53.
+Status: **design**. Decisions: [DECISIONS.md](../DECISIONS.md) #51, #52, #53, #63.
 
 Vehicles and active characters (ragdolls driven by muscles and behaviours) are **not part of
 Physis**. They are separate **plugins of the pragma engine**: not extensions of Physis alone,
@@ -16,12 +16,10 @@ return. What they need from the other components is agreed with those components
 
 - **Physis knows no domain.** No wheel, engine, tyre, muscle, behaviour or ragdoll type exists in
   this repository. A plugin builds them from generic services.
-- **Solvers stay in the engine** (DECISIONS #53). A plugin computes forces and targets **for its own
-  items** in its stages: tyre forces, a driveline, muscles. It never adds a solver of the world's
-  physics (fields, media, heat, destruction, constraints, integration). A new solver is added to
-  the engine code in this repository, as a crate of this workspace; the `Solver` trait is sealed
-  and cannot be implemented outside it. When a plugin needs a new physical phenomenon, the request
-  is for a solver in Physis, not for an extension point.
+- **Stages for its own items, a solver for the world** (DECISIONS #63). A plugin computes forces and targets
+  **for its own items** in its stages: tyre forces, a driveline, muscles. For a new phenomenon of the world
+  (a field, a medium, heat) it registers a solver of its own through the public `Solver` trait, or replaces
+  one of ours ([solvers.md](solvers.md) §2). A solver that many need may still be asked for in Physis; nobody has to wait for it.
 - **One-way dependency.** A plugin depends on the published Physis API
   (`pragma_physics_framework` and the engine crates); Physis never depends on a plugin, and builds,
   tests and ships without any.
@@ -41,7 +39,8 @@ return. What they need from the other components is agreed with those components
 |---|---|
 | Finding, loading and versioning plugins; manifests; dependencies between plugins; per-project enabling | pragma asset component (plugin support) |
 | Extension points inside the step and the frame; services; isolation; checkpoints; reporting | **Physis** (this document) |
-| Every physics solver (core and additional, solvers.md) | **Physis**, in its own code only (DECISIONS #53) |
+| The physics core and the solvers of the catalog (solvers.md) | **Physis** (DECISIONS #53) |
+| A solver from outside: its physics and its declared tier | its author (DECISIONS #63); Physis isolates its faults |
 | Vehicles: components, models, driveline, tyres, assists, presets, telemetry | `pragma.plugins-vehicles` |
 | Active characters: body profiles, muscles, behaviours, reference comparison | `pragma.plugins-characters` |
 | Wiring a plugin's extensions into a world | the plugin, through `PhysicsWorld::register_*` or the matching `PhysicsCommands` (§3), called by whatever hosts it |
@@ -54,6 +53,7 @@ that the asset component loads ends up calling the same `register_*` functions a
 | Extension | What it is | Used by |
 |---|---|---|
 | **In-step stage** (`StepStage`, DECISIONS #45) | Code run **inside every physics step**, before the solver, on the current state, optionally substepped (1–16×). It reads frozen body state and writes forces, impulses, motor targets and joint parameters that act **in the same step**. Its work runs as tasks of the executor, in parallel over the plugin's own items | vehicle tyres and driveline; character sensors and controllers |
+| **Solver** (`Solver`, DECISIONS #63) | A solver of the world's physics from outside, beside ours or in the place of one: fields, forces through the accumulator, budgets, levels ([solvers.md](solvers.md) §2) | games and plugins with physics of their own |
 | **Frame section** | A typed section of `PhysicsFrame` for the plugin's events and telemetry, written by its stage and sorted like the core's events | vehicle telemetry and events; character events |
 | **Checkpoint state** (`PluginState`) | The plugin's per-world state, serialized into checkpoints and hashed into `state_hash`, so replays, rollback and desync detection cover it | every plugin with state |
 | **Asset validation** | Validators for the plugin's assets, run with the core's input policy (fault-tolerance §3.1) | `VehicleProfile`, `CharacterProfile` |
@@ -81,7 +81,8 @@ body → island → extension or solver → world (FT4).
   drops to a passive ragdoll; a vehicle's driveline is reset to rolling with the chassis.
 - Every fault is listed in `PhysicsHealth` with the extension and item. The world never stops.
 
-Budgets. A stage declares its work counts (items, substeps). In `Strict` and `SameMachine` worlds
+Budgets. A stage declares its work counts (items, substeps). Levels change by themselves only where the developer switched that
+on (DECISIONS #68). In `Strict` and `SameMachine` worlds
 levels and LOD come from those counts and from replicated points of interest, never from wall time
 (DECISIONS #37). The points of interest are a service (PS-15).
 
@@ -104,13 +105,13 @@ already has it, perhaps in another form; "planned" means it is added in the mile
 | PS-10 | **Collision filtering** per collider and per link: groups, exclusion of a body's own parts, self-collision rules, switched at run time | exists (groups, hooks); per-multibody self-collision rules M6 | characters; vehicles |
 | PS-11 | **Materials**: `MaterialId` per collider, pair table (friction, restitution), plugin data attached to a material (e.g. tyre grip per surface) | planned M3 | vehicles (surfaces); characters (slip) |
 | PS-12 | **Kinematic takeover**: set pose and velocity of a body or multibody without a snap; switch kinematic ↔ dynamic; per-body sleep and wake control | exists (partial); multibody takeover with velocities M6 | characters (animation ↔ physics); vehicle LOD swaps |
-| PS-13 | **Soft-body extensions**: gas-pressure law with leak rate for closed soft bodies, solve in a moving (co-rotating) frame, attachments to fast-rotating rigid bodies, tearing | soft bodies, attachments and tearing exist; the rest before the vehicles plugin needs deformable tyres | deformable tyres; inflatables, balloons |
+| PS-13 | **Soft-body extensions**: gas-pressure law with leak rate for closed soft bodies, solve in a moving (co-rotating) frame, attachments to fast-rotating rigid bodies, tearing | soft bodies, attachments and tearing exist; the rest M8 (DECISIONS #77) | deformable tyres; inflatables, balloons |
 | PS-14 | **Fields**: wind, air density, water height and velocity, temperature, blast pressure at points or batches (`FieldSampler`) | planned M8 | vehicle aero and boats; characters in water, wind, fire, blasts |
 | PS-15 | **Points of interest**, replicated, for LOD in `Strict` and `SameMachine` worlds (DECISIONS #37) | planned M3 | LOD of both plugins |
 | PS-16 | **Step context**: step index, `dt`, substep index, world sync mode, a seeded per-extension random generator (so random-looking behaviour is reproducible) | planned M3 | both |
+| PS-17 | **Transmissions and networks**: gears and differentials between joints, loads of joints (DECISIONS #74); shafts, hydraulics and current as a network that a plugin builds and extends with parts of its own (#75) | planned: M6 and M8 | vehicles (driveline, dampers, brakes); machines of a game |
 
-What the plugins do **not** need from physics, and keep to themselves: the vehicle driveline as an
-implicit 1D rotational system, tyre models, assists, presets; the character behaviour layer,
+What the plugins do **not** need from physics, and keep to themselves: tyre models, assists, presets; the character behaviour layer,
 controllers, profiles, reference comparison.
 
 ## 5. Versions
@@ -126,7 +127,8 @@ controllers, profiles, reference comparison.
 ## 6. Testing
 
 - Physis tests every service and extension point with **minimal test extensions** of its own:
-  a stage that applies a spring force, a stage that drives a PD motor, a section that records events.
+  a stage that applies a spring force, a stage that drives a PD motor, a section that records events, a solver from outside that
+  replaces one of ours.
   These cover determinism on 1 and N workers, checkpoint round trips with plugin state, and fault
   injection in a stage (panic, NaN, divergence → rollback, disable, report).
 - The plugins test their own behaviour against Physis's published versions. A plugin's regression

@@ -141,11 +141,138 @@ from parts that exist for their own sake:
 - **Its own surroundings:** what lies around a region of S22, S1 and S3 (temperature, pressure, wind, humidity, clouds) comes from
   settings or from values that the game sets each step. When a region closes, the game can read its means and keep them.
 
+### 1.11 Surface state, electricity, penetration, mixtures, wear (DECISIONS #65)
+
+| # | Solver | Model | Where | Feeds |
+|---|---|---|---|---|
+| S24 | **Surface state** | Amount of water, ice, oil, dirt and snow on a body or a part of it: soaking and drying by the passport, washing off, freezing. Changes friction of a contact | CPU | contacts, S9, S25, renderer (wet look), audio |
+| S25 | **Electricity**, the electric part of S29 (DECISIONS #75) | Network of conducting bodies in contact, wires and wet surfaces: sources, resistance, current, breakers, short circuits; heat from current; discharge over a short gap; lightning as a source. No field equations | CPU | S9 (ignition), gameplay, audio, renderer (sparks) |
+| S26 | **Penetration and ricochet** | A fast body or a ray with mass and speed loses energy by material, thickness and angle: stops, passes through or bounces; several layers in one step | CPU | S11, fluids and gas leaking through the hole (S2), audio, gameplay |
+| S27 | **Mixtures** | Shares of a few named substances. Gases in compartments and smoke: oxygen, poisonous and burning gas. Liquids: oil on water, viscosity by temperature as in lava. One substance costs nothing extra | CPU (S2), GPU (S5, S8c) | S9 (needs oxygen, burns gas), S6, gameplay |
+| S28 | **Wear** | Fatigue from repeated load, rust from wetness and time, weakening by heat, as a factor on the strength in the passport | CPU | joints, S11, S12, renderer |
+| S29 | **Networks** | Shafts, pipes and wires as one network (§1.15) | CPU | joints, bodies, S9, audio, gameplay |
+| S30 | **Dents** | A hit above the limit of springing back presses a rigid body in, by energy, thickness and shape; mass stays, inertia and collider follow (§1.17, DECISIONS #79) | CPU | contacts, S12, S29 (a bent pipe), renderer, audio |
+
+Oxygen, wetness or wear are never needed to use another solver: without S27 fire always has air, without S24 all is dry.
+
+### 1.12 Couplings (DECISIONS #66)
+
+The couplings make multiphysics of these solvers. Each has a small scene and a test, and comes with the later of its two sides.
+
+| From | To | What happens | Milestone |
+|---|---|---|---|
+| S1 air | S4 aero, S7 | thin air carries less | M8 |
+| S3 wind | S4 aero, cloth | sails fill, flags move | M8 |
+| S6 blast | rigid and soft bodies, S2 | bodies thrown, doors pressed | M8 |
+| S29 networks | joints, bodies | an engine turns wheels, a cylinder lifts, a damper slows | M8 |
+| S26 penetration | S2 compartments | a hole lets out air or lets in water | M8 |
+| S8a, S8b water | S7 bodies | ships ride waves, currents carry | M10 |
+| S8b shallow water | S2 | a flood fills rooms, a hull sinks | M10 |
+| S22 weather | S3, S8b | gusts, puddles and rivers from rain | M10 |
+| S22, S8 | S24 surface | rain and water make wet; wind and warmth dry | M10 |
+| S24 surface | contacts | wet, icy and oily ground is slippery | M10 |
+| bodies | S8c, S13 | splashes, sand gives way, and both push back | M11 |
+| S27 mixtures | S2, S5 | gas spreads through rooms | M11 |
+| S9 fire | S5, S2, S3 | smoke, pressure, rising hot air | M12 |
+| S27 mixtures | S9, S6 | no oxygen, no fire; gas and a spark explode | M12 |
+| S22, S24 | S9 | rain puts fire out, wet wood does not catch | M12 |
+| S22 lightning | S25, S9 | a strike runs through conductors and ignites | M12 |
+| S25 electricity | S9, S24 | wires grow hot; current passes through water | M12 |
+| S9, S10 | S8c, bodies | ice melts to water, lava turns to stone | M12 |
+| S29 networks | S9 | oil and wires grow warm; warm oil damps less | M12 |
+| S26, S11 | S29 | a hit pipe leaks, a cut wire is dead | M13 |
+| S9 heat | S30, soft bodies | hot steel bends, cold rubber is stiff | M13 |
+| S9 heat | S11, S12 | a charred beam and hot steel carry less | M13 |
+| contacts, S6 | S30 | a hit or a blast dents doors, barrels, armour | M13 |
+| S6, S26 | S11 | glass breaks, walls get holes | M13 |
+| S11, S12 | S2, S8b | a broken wall opens a room, a broken dam floods | M13 |
+| S22, S8b | S14 terrain | snow lies, rain makes mud, water washes away | M15 |
+| S3 wind | S16, S19 | leaves, trees and dust move | M15 |
+| S24, S9, load | S28 wear | rust, fatigue, weakening | M16 |
+
+**The chain scene:** lightning strikes a tree, it burns, wind drives the fire to a hut, rain slows it, a charred beam breaks and the
+roof comes down. It grows with the milestones and runs whole from M13. Whatever is left out, the rest goes on.
+
+### 1.13 The material passport (DECISIONS #64)
+
+| Section | Values | Owner | Comes |
+|---|---|---|---|
+| Mechanics | density, friction, rebound, stiffness, limits of springing back and of breaking (tension and compression), stretch at break, loss of energy, hardness; by choice direction of fibres and speed of the load (DECISIONS #79) | Physis | M3 |
+| Water | soaking, drying, permeability | Physis | M10 (S24) |
+| Heat | conductivity, capacity, temperatures of ignition, melting and boiling, fuel | Physis | M12 (S9) |
+| Electricity | conductivity dry and wet, breakdown | Physis | M12 (S25) |
+| Sound | impact, scraping, absorption | pragma.component-audio | with audio |
+| Look | render material, wet and charred look | pragma.component-renderer | with the engine |
+| Own sections | anything a game or a solver from outside needs | their author | any time |
+
+- **Joined by the engine.** The passport is an asset; each component gets its own section only.
+- **Nothing has to be filled in.** A value that an active solver misses is a documented default, reported once per material.
+- **Passport and state are apart.** All oak shares one passport. Temperature, wetness, charring and wear are stored for a body,
+  and only while a solver that uses them is on.
+- **Per collider or per part** of a compound, mesh or height field: an axe is wood and steel, a terrain has layers.
+- **Changed while running** (DECISIONS #72): between two steps, all or nothing. Values carry name, unit and range for tools.
+- **Free to change.** The shipped set names the source of each value, and can be edited, copied or left out.
+
+### 1.14 Compartments: where they come from (DECISIONS #73)
+
+- **By hand:** volumes and openings, for a game that wants few and exact ones.
+- **Found:** a search over a grid of a chosen cell size, offline in the editor or in the background while running. Each closed space becomes
+  a compartment, each narrow passage an opening. A leak is shown with its place.
+- **After a break** only the surroundings of the broken wall are searched again. The amount of air and water is the same before and after.
+- **Price:** the search costs, the running solver hardly: a compartment is a few numbers. Water in it is level; waves and splashes need S8c.
+
+### 1.15 Networks (S29, DECISIONS #75)
+
+| Domain | Pushes | Flows | Parts |
+|---|---|---|---|
+| Rotation | torque | turning speed | shaft, flywheel, clutch, brake, gear, differential |
+| Liquid and gas | pressure | volume per second | pipe, orifice, valve, pump, tank, accumulator, cylinder |
+| Electric | voltage | current | wire, switch, breaker, battery, resistor, motor |
+
+**A damper** is a cylinder with two chambers, orifices for slow movement, a valve that opens on a hard hit, and a gas cushion. From these come its
+curve of force over speed, fading when hot, and failure when it leaks.
+
+**Levels:** 1 a curve or a ratio, no network; 2 the network; 3 with warming, leaks and gas that foams in the oil.
+
+**The chain scene of machines:** generator, wire, motor, gear, pump, oil, cylinder, bucket of an excavator. Energy that goes in equals
+work, heat and what is stored, within the tolerance of the test.
+
+### 1.16 The buggy (DECISIONS #76)
+
+| Part | Computed by | From |
+|---|---|---|
+| Frame, arms (double wishbone in front, trailing arms behind), hubs, wheels as cylinders | bodies and joints, loops solved exactly | M0 as it is today, exact in M6 |
+| Tyres | cylinders, then soft bodies with gas on the rim (DECISIONS #77) | M0, M8 |
+| Steering: wheel, rack, rods | rack transmission and joints | M6 |
+| Springs, dampers | springs, then dampers with chambers and valves | M6, M8 |
+| Engine, clutch, gears, differential, half shafts with their joints | transmissions, then the network of rotation | M6, M8 |
+| Brakes | hydraulic network | M8 |
+| Broken arm, leaking damper, bent rod, torn tyre | loads of joints, S11, S29 | M13 |
+
+**Runs:** standing still for a minute, washboard, a jump, a landing on one wheel, full lock on a slope, a rollover, 100 of them at once.
+Tyres also: half the pressure on sand, a stone at speed, wheels turning at 200 km/h on a stand without shaking.
+**Measured:** drift of every joint, travel and force of each damper, energy, time for one buggy, equal results on 1 and N workers. A view
+colours the parts by load. The same buggy with a simple suspension stands beside it, to show the price of the full one.
+
+### 1.17 From load to dent and break (DECISIONS #79)
+
+| Level | What happens | Cost | Comes |
+|---|---|---|---|
+| 1 | whole or broken, by the strength of a hit | next to nothing | M13 |
+| 2 | dents in a rigid body | only at a hit | M13 |
+| 3 | soft body: bends, stays bent, tears | high, while awake | exists; values of the passport from M3 |
+| 4 | FEM | very high, for few parts | exists as an experiment |
+
+- **Thickness** of shells is given, since a collider does not tell a sheet from a block.
+- **Dents** have a limit in depth and in detail per body. They are part of checkpoints, and go over the network as hits, not as shapes.
+- **Tests against formulas and tables:** a beam bends, a rod is stretched until it breaks, a cube is pressed, a ball falls on a sheet. For
+  level 3 and 4 the same result within the stated error at half and double step and iterations.
+
 ## 2. One framework for all solvers (DECISIONS #26)
 
-Every additional solver is a crate **of this workspace** on top of the engine and plugs in the same
-way. Solvers live only in the physics engine (DECISIONS #53): the `Solver` trait is sealed, so a
-new solver is added by working on Physis's code, never by a plugin:
+Every additional solver plugs in the same way. The solvers of this catalog are crates of this workspace. The
+`Solver` trait is public (DECISIONS #63), so a game or a plugin can add a solver of its own, or replace one of
+ours, without a change here:
 
 ```rust
 // Sketch.
@@ -157,6 +284,15 @@ pub trait Solver: Send + Sync {
     fn budget(&self) -> &Budget;                       // §5
 }
 ```
+
+**A solver from outside** has the same rights and the same rules as ours:
+
+- It reads and writes the channels below, may declare new fields of its own, and has budgets, levels and checkpoint state.
+- A field has one writer in a world. To replace a solver of ours, leave it out and register your own writer of its fields.
+  Two writers without a declared order are a typed error at registration.
+- Physis checks accesses and written values, isolates faults and names the solver in `PhysicsHealth`. The author answers
+  for the physics and the declared tier (§4), and can check them with the harness that tests our own solvers.
+- It needs no Cargo feature of ours (§7): it is compiled because the project depends on it. Who adds none pays nothing.
 
 Shared data between solvers goes through three channels, never by direct calls:
 
@@ -190,7 +326,7 @@ contract (class A) cannot be held across GPU vendors. A GPU rigid-body mode for 
 
 ### 3.2 How it runs
 
-- Through **pragma_rhi** compute pipelines (WGSL validated by naga), recorded as frame-graph tasks;
+- Through **pragma_rhi** compute pipelines (Slang, compiled to SPIR-V; DECISIONS #71), recorded as frame-graph tasks;
   physics owns no device, queue or thread of its own.
 - **Async:** dispatch in tick N, read back in tick N+1 (rhi's asynchronous readback); results the
   renderer needs (water surface, smoke density, particles) stay on the GPU and are shared with
@@ -224,11 +360,31 @@ collide against it. Built on the GPU from the colliders; the CPU fallback uses p
 | Null-backend execution of compute (CPU reference) | tests and goldens without a GPU |
 | Device-loss reporting, re-creation of resources, readback timeouts, fault injection in the null backend | CPU fallback on GPU faults (fault-tolerance.md §3.6) |
 
+### 3.5 What the renderer gets (DECISIONS #70)
+
+| Data | From | Form | Without Physis the renderer uses |
+|---|---|---|---|
+| Long waves, those that move bodies | S8a | list on the CPU: direction, length, height, phase; and the time | the same list from settings |
+| Rivers, puddles, floods | S8b | grid: height, velocity, depth | flat water or a grid of the game |
+| Splashes, poured liquids | S8c | particles on the GPU: place, velocity, substance | ordinary particles |
+| Smoke and fire | S5, S9 | sparse volume on the GPU: density, temperature | an authored effect |
+| Clouds | S22 | map on the CPU: coverage, type, density, base, top | a map from settings |
+| Wind | S3 | grid of velocity with one value for far away | one wind for all |
+| Surface state | S24, S9 | per body or part: wet, ice, snow, soot | values set by hand |
+| Changed ground | S14 | changed tiles of height and layers | the ground as it is |
+
+- **One wave.** The formula of the long waves is documented here and computed alike by S7 (also on a server without a GPU) and the
+  renderer; both test against the same table of heights. Short waves and foam are looks only and move no body.
+- **Two states and the time between them**, since steps and frames differ in rate.
+- **One wind** for sails, trees, smoke and rain.
+- **A place in `f64`** with every grid and volume, so that nothing trembles far away.
+- **What is not there costs nothing.** Every input is optional, and the source of each can be the game or a solver from outside.
+
 ## 4. Determinism tiers (DECISIONS #25)
 
 | Tier | Guarantee | Who | Use |
 |---|---|---|---|
-| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22), CPU fallbacks | gameplay, network rollback, replays |
+| **A — authoritative** | bit-identical across worker counts, platforms, builds (DECISIONS #8) | core, CPU solvers (S1–S4, S6, S7, S9 coarse, S11, S12, S15, S17, S18, S20, S22, S24–S26, S27 in compartments, S28, S29, S30), CPU fallbacks | gameplay, network rollback, replays |
 | **B — reproducible per adapter** | identical on the same GPU + driver + build: fixed-point integer atomics instead of float atomics, sorts by key, reductions in a fixed tree | GPU media solvers (S5, S8, S13), GPU debris | single-player gameplay, replays on one machine |
 | **C — visual** | none beyond plausibility | particles (S16), vegetation, debris LOD | presentation only |
 
@@ -236,28 +392,63 @@ Rule: tier C never writes the force accumulator; tier B writes it only in `SameM
 worlds (DECISIONS #46) — a `Strict` (networked) world couples gameplay through the tier A fallback of
 the same solver, and runs the GPU version for presentation.
 
-## 5. Real time: budgets, levels, LOD (DECISIONS #28)
+### 4.1 Networked games: the server decides (DECISIONS #69)
 
-"Almost everything, fast" holds only with explicit budgets:
+| Part | On the server | On a player's machine |
+|---|---|---|
+| Bodies, joints, destruction, water levels, fire | computed, without a GPU | taken over, smoothed between two states |
+| What the player controls | computed from the inputs, decides | predicted at once, corrected when the server differs |
+| Small debris, splashes, smoke, cloth without effect on play | not computed | computed locally, at the player's own quality |
 
+- **Changes only.** After a step the server gets the bodies that changed, with pose and velocity to a chosen precision. Sleeping bodies cost
+  nothing. The network layer picks what each player needs.
+- **Destruction as events.** A break is sent as which joints broke and with what impulse; pieces are known to both sides from the
+  asset. Pieces made at run time are built again from the same input and seed (tier A), or sent.
+- **Correction.** A body can be set back to an earlier step and computed again with the later inputs, for a few bodies and not the
+  whole world.
+- **Contacts for sound and looks.** The follower finds contacts itself, so that things sound and spark; they change nothing.
+- **Joining late.** A checkpoint holds the whole state, already broken buildings too.
+
+The other model stays: in a `Strict` world only inputs are sent and each machine computes the same.
+
+## 5. Real time: budgets, levels, LOD (DECISIONS #28, #68)
+
+- **The developer chooses the accuracy** for the hardware of the project: step and substeps, iterations, grid and particle sizes,
+  distances and rate of each solver are open, and can differ per target platform. Nothing is lowered by itself.
+- **We provide accuracy and speed.** Each solver has a table of its settings with the measured error against a reference (an exact
+  solution, an experiment or a much finer run) and the time on named hardware.
 - **Budgets.** Each solver has a CPU and a GPU time budget per tick (from timestamp queries and pool
-  stats). A solver over budget drops to its next quality level the next tick; under budget for a
-  while, it climbs back. Same mechanism as audio's quality ladder (audio DECISIONS #19).
-  **In `Strict` and `SameMachine` worlds levels never follow wall time** (DECISIONS #37, #46): they follow work counts or
+  stats). A solver over budget is reported with its time and goes on as chosen. **Off by default:** an automatic
+  ladder that drops a level over budget and climbs back later, between limits the developer sets.
+  **In `Strict` and `SameMachine` worlds the ladder never follows wall time** (DECISIONS #37, #46): levels follow work counts or
   are set by the game and replicated; wall-clock budgets apply only to `Local` worlds (DECISIONS
   #46) and to tier C solvers.
 - **Faults.** A solver that panics, diverges or loses its GPU is isolated: GPU → CPU fallback,
   otherwise level 0 with neutral fields; the core keeps stepping ([fault-tolerance.md](fault-tolerance.md), DECISIONS #36).
-- **Levels.** Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
+- **Levels.** Ready sets of the values above, free to change. Each solver defines levels 0 (off) … 3, as audio's physical sound levels do (audio
   `docs/physics.md` §1.1). Example S8: 0 none, 1 flat water plane + buoyancy, 2 FFT ocean + SWE at
   low res, 3 SWE high res + FLIP splashes.
-- **Spatial LOD.** Simulation regions around points of interest (player, camera, active events):
+- **One world, one choice.** In a `Strict` world (not where the server decides, §4.1) the settings that change its state are the same for all peers, for the weakest
+  hardware the project supports. What is only seen (tier C, GPU versions for presentation) may differ from player to player.
+- **Spatial LOD.** Its distances are settings too, and it can be switched off. Simulation regions around points of interest (player, camera, active events):
   full resolution near, coarse far, frozen (analytic or sleeping) beyond. Sparse grids allocate
   only where something happens. In `Strict` and `SameMachine` worlds the points of interest are replicated game state,
   never a peer's own camera (DECISIONS #37).
 - **Capabilities.** The engine reports which solvers and levels are active in `PhysicsFrame`
   (`PhysicsCapabilities`), which is what audio's contract expects (MEDIA, ATMOSPHERE, WIND_FIELD,
   FLUID_EVENTS, FRACTURE, SOFT_BODIES, MODAL_MODELS).
+
+### 5.1 Recorded simulations (DECISIONS #67)
+
+- **Recording.** The same solvers run without budgets, with finer grids, more particles and smaller steps than a game could use,
+  as long as it takes. It can be cancelled, and goes on from its last checkpoint.
+- **What is stored.** Motion of bodies and pieces, shapes of soft bodies, surfaces of liquids, volumes of smoke and fire, and the
+  events for audio and gameplay. Compressed to an error that the developer sets, cut in time so that parts can be streamed.
+- **Playback.** Forward, backward, slower, from any time. Recorded bodies are kinematic: live bodies collide with them.
+- **Hand-over.** A touched or broken piece leaves the recording with its pose, velocity and state and becomes a live body. What it
+  held up follows through the support graph (S12). Smoke and liquids stay recorded; live bodies do not change them.
+- **Determinism.** Playback and hand-over are tier A, also when the recording was made on a GPU: all peers read the same file.
+- **Limits.** Not the quality of film tools: the models are those of §1. Long recordings of liquids and smoke are large.
 
 ## 6. Crates and layers (DECISIONS #4, #44)
 
@@ -268,9 +459,9 @@ L2  pragma_physics_air        S1 atmosphere, S2 compartments, S3 wind, S4 aero, 
     pragma_physics_water      S7 hydrodynamics, S8a ocean, S8b shallow water
     pragma_physics_media      S5 gas/smoke, S8c liquids, S13 granular (particle-grid core)
     pragma_physics_thermal    S9 thermal and combustion, S10 phase changes
-    pragma_physics_destruct   S11 fracture, S12 structural integrity
+    pragma_physics_destruct   S11 fracture, S12 structural integrity, S26 penetration, S28 wear, S30 dents
     pragma_physics_fx         S16 particles, S19 vegetation
-    pragma_physics_fields     S17 force fields, S18 orbital
+    pragma_physics_fields     S17 force fields, S18 orbital, S24 surface state, S29 networks with S25
 L1  pragma_physics_framework  Solver, FieldSampler, force accumulator, body proxies, StepStage, plugin services
     pragma_physics_gpu        GPU kernel library on pragma_rhi; SDF
 L0  pragma_physics{2d,3d}[_f64]  core engine
@@ -319,7 +510,14 @@ one of its solvers is on.
 | `orbital` | S18 | `pragma_physics_fields` | — |
 | `rods` | S19 rods, cables, hair | engine (L0) | — |
 | `vegetation` | S19 vegetation | `pragma_physics_fx` | `wind` |
+| `surface-state` | S24 | `pragma_physics_fields` | — |
+| `networks` | S29 with S25 | `pragma_physics_fields` | — |
+| `penetration` | S26 | `pragma_physics_destruct` | — |
+| `wear` | S28 | `pragma_physics_destruct` | — |
+| `dents` | S30 | `pragma_physics_destruct` | — |
 | `gpu` | GPU paths of the solvers above | `pragma_physics_gpu` | — |
+
+S27 has no feature of its own: mixtures are a setting of `compartments`, `gas` and `liquids`.
 
 Rules:
 

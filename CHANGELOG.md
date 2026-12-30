@@ -7,6 +7,20 @@ All notable changes to Physis (pragma.component-physics) are documented here. Th
 
 ### Added
 
+- Design: how materials answer a load, dents in rigid bodies (DECISIONS #79).
+- Design: large scenes, goals and the limits of work on speed (DECISIONS #78).
+- Design: soft bodies with gas inside and soft tyres (DECISIONS #77).
+- Design: a buggy whose whole running gear is computed, as a scene for tests and samples (DECISIONS #76).
+- Design: transmissions, exact mechanisms and joint loads (DECISIONS #74); one solver for shafts, hydraulics and current (#75).
+- Design: compartments placed by hand or found between walls (DECISIONS #73).
+- Design: passports can be changed while a world runs (DECISIONS #72).
+- Design: contacts and events for sound, GPU time as a setting (DECISIONS #71).
+- Design: the data that the renderer gets from Physis (DECISIONS #70).
+- Design: in networked games the server's physics counts; `Strict` worlds stay as a choice (DECISIONS #69).
+- Design: the developer chooses the accuracy of the solvers, nothing is lowered by itself (DECISIONS #68).
+- Design: simulations recorded by our own solvers, with a hand-over to live physics (DECISIONS #67).
+- Design: material passport (DECISIONS #64), surface state, electricity, penetration, mixtures and wear (#65), a tested table of couplings (#66).
+- Design: the `Solver` trait is public; games and plugins can add solvers or replace ours (DECISIONS #63).
 - Design: no solver for a whole planet; a game can build such a world from its own gravity, regions and surroundings
   (DECISIONS #62).
 - Design: weather solver S22 with clouds, rain, snow, storms and lightning, planned for M10

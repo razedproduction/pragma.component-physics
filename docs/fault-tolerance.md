@@ -90,18 +90,18 @@ valid pose"), so rollback needs no extra copies of sleeping bodies.
 
 ### 3.4 Time budget without breaking determinism
 
-- **`Strict` and `SameMachine` worlds (DECISIONS #46): no wall-clock decisions.** Quality levels and LOD are
+- **`Strict` and `SameMachine` worlds (DECISIONS #46): no wall-clock decisions.** Where the developer switched the automatic ladder on (off by default, DECISIONS #68), quality levels and LOD are
   chosen from **work counts** (awake bodies, pairs, constraints, particles) against fixed limits, or
   set by the game/server and replicated as commands. The same inputs give the same levels on every
   peer.
-- **Wall-clock budgets** (DECISIONS #28) drive levels only in `Local` worlds (no replays) and for
+- **Wall-clock budgets** (DECISIONS #28, #68) drive levels only where the ladder is on, and only in `Local` worlds (no replays) and for
   tier C solvers.
 - **Fixed-step loop**: at most `max_steps_per_tick` steps per frame; in `SameMachine` and `Local`
   worlds the remaining time is dropped and counted (architecture §3.3), so a slow frame cannot
   snowball. In `Strict` worlds no time is dropped (DECISIONS #47): the network layer slows the game
   or resyncs.
-- A step that exceeds its budget is never aborted half-way (that would break FT5); the next steps
-  are degraded instead.
+- A step that exceeds its budget is never aborted half-way (that would break FT5); it is reported,
+  and the next steps are degraded only where the ladder is on.
 
 ### 3.5 Memory
 
